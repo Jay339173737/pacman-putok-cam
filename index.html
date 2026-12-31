@@ -10,7 +10,7 @@
   <meta property="og:title" content="PACMAN PUTOK CAM 2027 — Happy New Year Everyone!" />
   <meta property="og:description" content="Open your front cam, hit the shutter, and fire Manny's iconic Happy New Year fireworks — zero missing fingers." />
   <meta property="og:type" content="website" />
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body>
   <main class="camera-shell" id="camera-shell" data-mode="pacman">
@@ -85,6 +85,21 @@
       <span class="rec-dot" aria-hidden="true"></span>
       <span>REC</span>
       <span id="rec-time" class="tabular">00:00</span>
+    </div>
+
+    <!-- Layer 6c: Clear "Open Camera" CTA (shown whenever live camera is inactive) -->
+    <div id="camera-cta" class="camera-cta" hidden>
+      <svg class="cta-cam-svg" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 8.5A2 2 0 0 1 6 6.5h2l1.4-2h5.2l1.4 2h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+        <circle cx="12" cy="12.5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.9"/>
+      </svg>
+      <span class="camera-cta-text">Open camera for real AR</span>
+      <button type="button" class="camera-cta-btn" id="btn-enable-camera">Open Camera</button>
+      <button type="button" class="camera-cta-dismiss" id="btn-dismiss-camera-cta" aria-label="Dismiss camera prompt">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </button>
     </div>
 
     <!-- Layer 7: Subtle transient status toast -->
@@ -194,8 +209,11 @@
 
     <!-- Bottom / Right Camera Control Deck -->
     <section class="hud-bottom" aria-label="Firecracker and camera controls">
-      <!-- Paputok Selector Strip (hidden in Pacman Cam) -->
-      <div class="paputok-strip" id="paputok-strip" role="listbox" aria-label="Select virtual paputok"></div>
+      <!-- Paputok Selector Dock (hidden in Pacman Cam) -->
+      <div class="paputok-dock" id="paputok-dock">
+        <div class="paputok-dock-label">Pick a paputok · Click one to select &amp; fire</div>
+        <div class="paputok-strip" id="paputok-strip" role="listbox" aria-label="Select virtual paputok"></div>
+      </div>
 
       <!-- Mode Switcher (Portrait: row above shutter · Landscape: right rail) -->
       <nav class="mode-strip" aria-label="Camera modes">
@@ -215,7 +233,7 @@
           </svg>
         </button>
 
-        <button type="button" class="shutter-btn" id="btn-shutter" aria-label="Play Pacman New Year fireworks">
+        <button type="button" class="shutter-btn is-inviting" id="btn-shutter" aria-label="Play Pacman New Year fireworks">
           <span class="shutter-ring">
             <span class="shutter-core">
               <span id="shutter-glyph" class="shutter-glyph" aria-hidden="true">
@@ -300,6 +318,6 @@
     </div>
   </main>
 
-  <script type="module" src="js/app.js?v=6"></script>
+  <script type="module" src="js/app.js?v=7"></script>
 </body>
 </html>

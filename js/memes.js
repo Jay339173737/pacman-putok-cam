@@ -42,7 +42,7 @@ export class MemeManager {
 
   async loadManifest() {
     try {
-      const res = await fetch('assets/memes/manifest.json?v=6', { cache: 'no-cache' });
+      const res = await fetch('assets/memes/manifest.json?v=7', { cache: 'no-cache' });
       if (!res.ok) return;
       const manifest = await res.json();
       if (!manifest || typeof manifest !== 'object') return;

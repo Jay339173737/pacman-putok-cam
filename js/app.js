@@ -16,12 +16,12 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   };
 }
 
-import { CameraEngine } from './camera.js?v=6';
-import { GyroTracker } from './gyro.js?v=6';
-import { MemeManager } from './memes.js?v=6';
-import { AudioEngine } from './audio.js?v=6';
-import { PAPUTOK_LIST, PACMAN_TIMELINE, getPaputokById } from './paputok.js?v=6';
-import { FXEngine } from './fx-engine.js?v=6';
+import { CameraEngine } from './camera.js?v=7';
+import { GyroTracker } from './gyro.js?v=7';
+import { MemeManager } from './memes.js?v=7';
+import { AudioEngine } from './audio.js?v=7';
+import { PAPUTOK_LIST, PACMAN_TIMELINE, getPaputokById } from './paputok.js?v=7';
+import { FXEngine } from './fx-engine.js?v=7';
 
 const shell = document.getElementById('camera-shell');
 const videoEl = document.getElementById('camera-feed');
@@ -64,6 +64,9 @@ const btnPlayVideo = document.getElementById('btn-play-video');
 const recBadge = document.getElementById('rec-badge');
 const recTimeEl = document.getElementById('rec-time');
 const btnCameraToggle = document.getElementById('btn-camera-toggle');
+const cameraCta = document.getElementById('camera-cta');
+const btnEnableCamera = document.getElementById('btn-enable-camera');
+const btnDismissCameraCta = document.getElementById('btn-dismiss-camera-cta');
 
 const memeModal = document.getElementById('meme-modal');
 const memeModalBackdrop = document.getElementById('meme-modal-backdrop');
@@ -106,6 +109,11 @@ let lastPitchText = '';
 let recTimerInterval = null;
 let recStartMs = 0;
 let lastVideo = null;
+let cameraCtaDismissed = false;
+
+function syncCameraCta() {
+  cameraCta.hidden = camera.isLive || cameraCtaDismissed;
+}
 
 // Pointer drag-to-look state (smooth desktop / non-gyro sky tilting!)
 let dragState = {
@@ -160,6 +168,7 @@ function hideTapHint() {
   if (!hasShotOnce) {
     hasShotOnce = true;
     tapHint.classList.add('is-hidden');
+    btnShutter.classList.remove('is-inviting');
   }
 }
 
@@ -181,23 +190,34 @@ function syncPacmanOverlayAssets() {
 function renderPaputokPicker() {
   paputokStrip.innerHTML = '';
   for (const p of PAPUTOK_LIST) {
+    const isSelected = p.id === selectedPaputokId;
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'paputok-card' + (p.id === selectedPaputokId ? ' is-selected' : '');
+    btn.className = 'paputok-card' + (isSelected ? ' is-selected' : '');
     btn.setAttribute('role', 'option');
-    btn.setAttribute('aria-selected', String(p.id === selectedPaputokId));
+    btn.setAttribute('aria-selected', String(isSelected));
+    btn.title = isSelected ? `Click to fire ${p.name}` : `Click to select ${p.name}`;
     btn.innerHTML = `
       <span class="paputok-swatch" style="background:${p.color}" aria-hidden="true"></span>
       <span class="paputok-meta">
         <span class="paputok-name">${p.name}</span>
         <span class="paputok-sub">${p.subtitle}</span>
       </span>
+      <span class="paputok-action" aria-hidden="true">${isSelected ? 'FIRE' : 'TAP'}</span>
     `;
     btn.addEventListener('click', () => {
+      audio.unlock();
+      hideTapHint();
+      haptic(10);
+      if (selectedPaputokId === p.id) {
+        // Clicking the already-selected paputok launches it immediately!
+        const isLandscape = window.innerWidth > window.innerHeight;
+        fx.ignitePaputok(p, isLandscape ? 0.44 : 0.5, isLandscape ? 0.46 : 0.48);
+        return;
+      }
       selectedPaputokId = p.id;
-      haptic(8);
       renderPaputokPicker();
-      showToast(`${p.name} selected`, 1400);
+      showToast(`${p.name} ready · tap again or shutter to fire`, 1800);
     });
     paputokStrip.appendChild(btn);
   }
@@ -579,6 +599,7 @@ btnFlip.addEventListener('click', async () => {
   } else {
     showToast(camera.lastError || 'Night Street mode active', 1800);
   }
+  syncCameraCta();
 });
 
 btnSnapshot.addEventListener('click', () => {
@@ -649,7 +670,29 @@ btnCameraToggle.addEventListener('click', async () => {
   haptic(8);
   const live = await camera.toggleCameraEnabled();
   btnCameraToggle.setAttribute('aria-pressed', String(live));
+  if (!live) cameraCtaDismissed = false;
+  syncCameraCta();
   showToast(live ? 'Live camera on' : 'Night Street mode', 1400);
+});
+
+btnEnableCamera.addEventListener('click', async () => {
+  audio.unlock();
+  haptic(12);
+  camera.cameraDisabledByUser = false;
+  const targetFacing = currentMode === 'pacman' ? 'user' : 'environment';
+  const ok = await camera.start(targetFacing);
+  btnCameraToggle.setAttribute('aria-pressed', String(ok));
+  syncCameraCta();
+  if (ok) {
+    showToast('Camera opened! Ready for AR fireworks', 1800);
+  } else {
+    showToast('No camera detected — allow in browser settings', 2600);
+  }
+});
+
+btnDismissCameraCta.addEventListener('click', () => {
+  cameraCtaDismissed = true;
+  syncCameraCta();
 });
 
 btnRecord.addEventListener('click', toggleRecording);
@@ -784,8 +827,9 @@ memes.loadManifest().then(() => {
 
 camera.start('user').then((ok) => {
   btnCameraToggle.setAttribute('aria-pressed', String(ok));
+  syncCameraCta();
   if (!ok && camera.lastError) {
-    showToast('Night Street · tap shutter', 2200);
+    showToast('Night Street · tap Open Camera for AR', 2400);
   }
 });
 
