@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#09090d" />
+  <title>PACMAN PUTOK CAM 2027 — Happy New Year Everyone!</title>
+  <meta name="description" content="Front-camera Manny Pacquiao Happy New Year fireworks synced to the iconic pop-pop audio — plus Buwaya AR and virtual Pinoy meme paputok!" />
+  <meta property="og:title" content="PACMAN PUTOK CAM 2027 — Happy New Year Everyone!" />
+  <meta property="og:description" content="Open your front cam, hit 🥊, and fire Manny's iconic Happy New Year fireworks — zero missing fingers!" />
+  <meta property="og:type" content="website" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="camera-shell" id="camera-shell" data-mode="pacman">
+    <!-- Layer 1: Live camera video -->
+    <video id="camera-feed" class="camera-feed" autoplay playsinline muted></video>
+
+    <!-- Layer 2: Automatic Night Street fallback backdrop -->
+    <canvas id="bg-canvas" class="bg-canvas" aria-hidden="true"></canvas>
+
+    <!-- Layer 3: Fullscreen AR FX & Meme Canvas -->
+    <canvas id="fx-canvas" class="fx-canvas" aria-label="Interactive virtual paputok camera canvas"></canvas>
+
+    <!-- Layer 4: Android Focus / Placement Reticle -->
+    <div id="focus-reticle" class="focus-reticle" aria-hidden="true">
+      <span class="focus-ring"></span>
+      <span class="focus-dot"></span>
+    </div>
+
+    <!-- Layer 5: Buwaya AR Score Chip (only in buwaya mode) -->
+    <div id="buwaya-hud" class="buwaya-hud" hidden>
+      <span class="buwaya-hud-icon">🐊</span>
+      <span>BLASTED: <strong id="buwaya-score">0</strong></span>
+      <span class="buwaya-hud-hint">Tap to fire near crocs!</span>
+    </div>
+
+    <!-- Layer 6: Pacman Cam Overlay (default hero mode) -->
+    <div id="pacman-overlay" class="pacman-overlay">
+      <div class="pacman-vignette"></div>
+      <div class="pacman-live-badge">
+        <span class="live-dot"></span>
+        <span>LIVE • GenSan</span>
+      </div>
+      <div class="pacman-corner-sticker" id="pacman-corner-sticker" aria-hidden="true">
+        <img id="pacman-sticker-img" class="pacman-sticker-img" alt="" hidden />
+        <div id="pacman-sticker-fallback" class="pacman-sticker-fallback">
+          <span class="gloves-emoji">🥊</span>
+          <span class="champ-tag">2027</span>
+        </div>
+      </div>
+      <div class="pacman-banner" id="pacman-banner">
+        <span class="pacman-kicker">🎉 FRONT CAM SPECIAL 🎉</span>
+        <span class="pacman-headline" id="pacman-headline">HAPPY NEW YEAR EVERYONE!</span>
+      </div>
+    </div>
+
+    <!-- Layer 7: Camera Status Toast -->
+    <div id="status-toast" class="status-toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- Layer 8: Camera Shutter Flash -->
+    <div id="shutter-flash" class="shutter-flash" aria-hidden="true"></div>
+
+    <!-- Android Camera Top Bar -->
+    <header class="hud-top">
+      <div class="top-left">
+        <div class="brand-pill" title="PAPUTOK CAM: Buwaya Edition">
+          <span class="brand-dot"></span>
+          <span class="brand-name">PAPUTOK CAM</span>
+        </div>
+        <div class="safety-pill" id="safety-pill" title="100% digital — safe fingers!">
+          🖐️ <span id="finger-count">10/10</span>
+        </div>
+      </div>
+
+      <div class="top-actions" role="toolbar" aria-label="Camera controls">
+        <button type="button" class="icon-btn" id="btn-gyro" aria-pressed="false" title="Toggle Gyro 3D AR Anchor">
+          <span aria-hidden="true">🧭</span>
+          <span class="btn-tag">AR</span>
+        </button>
+        <button type="button" class="icon-btn is-active" id="btn-voice" aria-pressed="true" title="Toggle Meme Voice Lines">
+          <span aria-hidden="true">🗣️</span>
+        </button>
+        <button type="button" class="icon-btn is-active" id="btn-audio" aria-pressed="true" title="Mute / Unmute Audio">
+          <span aria-hidden="true" id="audio-icon">🔊</span>
+        </button>
+        <button type="button" class="icon-btn is-active" id="btn-flash" aria-pressed="true" title="Toggle Blast Flash FX">
+          <span aria-hidden="true">⚡</span>
+        </button>
+        <button type="button" class="icon-btn" id="btn-memes" title="Customize Meme Images, Sounds & Text">
+          <span aria-hidden="true">🎭</span>
+        </button>
+        <button type="button" class="icon-btn" id="btn-camera-toggle" title="Toggle Live Camera / Night Street Mode">
+          <span aria-hidden="true" id="cam-toggle-icon">📷</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Subtle hint chip shown above deck until first shot -->
+    <div id="tap-hint" class="tap-hint">
+      Tap 🥊 for Manny's Happy New Year Fireworks!
+    </div>
+
+    <!-- Android Camera Bottom Control Deck -->
+    <section class="hud-bottom" aria-label="Firecracker and camera controls">
+      <!-- Paputok Selector Carousel -->
+      <div class="paputok-strip" id="paputok-strip" role="listbox" aria-label="Select virtual paputok"></div>
+
+      <!-- Mode Strip (Android Camera style — Pacman Cam first!) -->
+      <nav class="mode-strip" aria-label="Camera modes">
+        <button type="button" class="mode-btn is-active" data-mode="pacman">PACMAN CAM</button>
+        <button type="button" class="mode-btn" data-mode="paputok">PAPUTOK</button>
+        <button type="button" class="mode-btn" data-mode="buwaya">BUWAYA AR</button>
+      </nav>
+
+      <!-- Shutter Row -->
+      <div class="shutter-row">
+        <button type="button" class="side-btn gallery-btn" id="btn-snapshot" title="Save Photo Snapshot (PNG)">
+          <img id="snapshot-thumb" class="snapshot-thumb" alt="Last saved photo" hidden />
+          <span id="snapshot-icon" aria-hidden="true">📸</span>
+        </button>
+
+        <button type="button" class="shutter-btn" id="btn-shutter" aria-label="Play Pacman New Year fireworks">
+          <span class="shutter-ring">
+            <span class="shutter-core">
+              <span id="shutter-emoji" aria-hidden="true">🥊</span>
+            </span>
+          </span>
+        </button>
+
+        <button type="button" class="side-btn flip-btn" id="btn-flip" title="Flip Front / Back Camera (F)">
+          <span aria-hidden="true">🔄</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Custom Memes Drop-In Modal -->
+    <div id="meme-modal" class="meme-modal" role="dialog" aria-modal="true" aria-labelledby="meme-modal-title" hidden>
+      <div class="meme-modal-backdrop" id="meme-modal-backdrop"></div>
+      <div class="meme-modal-sheet">
+        <div class="meme-modal-header">
+          <div>
+            <h2 id="meme-modal-title">🎭 Custom Meme Studio</h2>
+            <p class="meme-modal-sub">Upload your own meme image, voice clip, and pop-up text for each paputok.</p>
+          </div>
+          <button type="button" class="modal-close-btn" id="btn-meme-close" aria-label="Close meme studio">✕</button>
+        </div>
+
+        <div class="meme-slot-list" id="meme-slot-list"></div>
+
+        <div class="meme-modal-footer">
+          <p class="meme-deploy-tip">
+            For permanent GitHub Pages hosting, drop files in <code>assets/memes/</code> (e.g. <code>buwaya.png</code>, <code>buwaya.mp3</code>, <code>pacman.mp3</code>) and list them in <code>assets/memes/manifest.json</code>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

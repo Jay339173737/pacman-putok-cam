@@ -1,0 +1,16 @@
+{
+  "pacman": {
+    "image": "pacman.jpg",
+    "audio": "pacman.mp3",
+    "text": "HAPPY NEW YEAR EVERYONE!",
+    "durationMs": 22000,
+    "popBeatsMs": [350, 800, 1350, 1650, 2200, 2650, 2950, 3450, 4850, 5550, 6000, 6500, 9050, 9550, 10050, 10400, 10700, 11400, 11950, 12450, 13450, 16650, 16950, 17350, 17750, 18200, 18700, 19050, 19400, 20600]
+  },
+  "meme1": {
+    "image": "meme1.jpg",
+    "audio": "meme1.mp3",
+    "text": "HOY! MERRY CHRISTMAS BOSSING! LIBRENG UNLI RICE!",
+    "durationMs": 17800,
+    "popBeatsMs": [300, 1250, 1750, 2350, 3400, 4100, 4950, 5900, 6950, 8400, 9550, 11700, 13150, 15300, 16450, 16950]
+  }
+}

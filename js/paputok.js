@@ -1,0 +1,177 @@
+// Paputok Definitions & Audio-Synced Meme Timelines
+
+// Synced directly to assets/memes/pacman.mp3 (22.0s trimmed from 7.5s -> 29.5s)
+// Peak timestamps measured directly from Manny Pacquiao's real firework pops & shouts!
+export const PACMAN_TIMELINE = {
+  slotId: 'pacman',
+  durationMs: 22000,
+  events: [
+    // Opening fountain pops right behind shoulders
+    { ms: 350, type: 'fountain', x: 0.80, y: 0.82, color: '#ffe57f', power: 0.9 },
+    { ms: 800, type: 'fountain', x: 0.20, y: 0.82, color: '#fff3c4', power: 0.85 },
+    { ms: 1350, type: 'burst', x: 0.78, y: 0.26, colors: ['#ffd43b', '#ffffff', '#ff9d1a'], power: 0.72 },
+    { ms: 1650, type: 'burst', x: 0.22, y: 0.28, colors: ['#fff3c4', '#ffd43b'], power: 0.68 },
+    // First big "Happy New Year!" burst
+    { ms: 2200, type: 'burst', x: 0.50, y: 0.20, colors: ['#ffd43b', '#ff6b35', '#ffffff'], power: 1.05, flash: 0.3, caption: 'HAPPY NEW YEAR!' },
+    { ms: 2650, type: 'fountain', x: 0.84, y: 0.80, color: '#ffd43b', power: 0.9 },
+    { ms: 2950, type: 'burst', x: 0.26, y: 0.22, colors: ['#ffffff', '#ffd43b'], power: 0.7 },
+    { ms: 3450, type: 'burst', x: 0.74, y: 0.22, colors: ['#ffbe0b', '#fb5607'], power: 0.78 },
+    // Escalating build-up to Manny's iconic shout
+    { ms: 4850, type: 'fountain', x: 0.16, y: 0.82, color: '#ffe066', power: 1.0 },
+    { ms: 5550, type: 'fountain', x: 0.84, y: 0.82, color: '#ffe066', power: 1.05 },
+    // PEAK 1.0 — "HAPPY NEW YEAR EVERYONE!"
+    { ms: 6000, type: 'mega', x: 0.50, y: 0.18, colors: ['#ffd43b', '#ffffff', '#ff4d4d', '#34d399'], power: 1.35, flash: 0.58, stickerPop: true, confetti: true, caption: 'HAPPY NEW YEAR EVERYONE!' },
+    { ms: 6500, type: 'burst', x: 0.20, y: 0.24, colors: ['#ffd43b', '#ffffff'], power: 0.9 },
+    { ms: 6500, type: 'burst', x: 0.80, y: 0.24, colors: ['#ffd43b', '#ff9d1a'], power: 0.9 },
+    // Continuous golden fountain barrage (keeps center clear for your face!)
+    { ms: 9050, type: 'fountain', x: 0.82, y: 0.82, color: '#ffd43b', power: 1.15, flash: 0.22 },
+    { ms: 9550, type: 'burst', x: 0.78, y: 0.24, colors: ['#fff3c4', '#ffae00'], power: 0.85 },
+    { ms: 10050, type: 'fountain', x: 0.18, y: 0.82, color: '#ffe066', power: 1.1 },
+    { ms: 10400, type: 'burst', x: 0.22, y: 0.26, colors: ['#ffd43b', '#ffffff'], power: 0.82 },
+    { ms: 10700, type: 'burst', x: 0.80, y: 0.30, colors: ['#ffbe0b', '#ffffff'], power: 0.78 },
+    { ms: 11400, type: 'fountain', x: 0.84, y: 0.82, color: '#ffae00', power: 1.0 },
+    { ms: 11950, type: 'burst', x: 0.18, y: 0.20, colors: ['#ffd43b', '#ff9d1a', '#fff'], power: 0.92 },
+    { ms: 12450, type: 'burst', x: 0.82, y: 0.20, colors: ['#ffd43b', '#ff9d1a', '#fff'], power: 0.92 },
+    { ms: 13450, type: 'burst', x: 0.50, y: 0.16, colors: ['#ffe066', '#ffffff'], power: 0.95, caption: 'HAPPY 2027!' },
+    // Dramatic red & white sky-flower starbursts
+    { ms: 16650, type: 'mega', x: 0.24, y: 0.22, colors: ['#ff3b30', '#ffffff', '#ffd43b'], power: 1.15, flash: 0.42 },
+    { ms: 16950, type: 'burst', x: 0.76, y: 0.20, colors: ['#ff3b30', '#ff9d94', '#ffffff'], power: 0.95 },
+    { ms: 17350, type: 'burst', x: 0.50, y: 0.17, colors: ['#ffffff', '#ff3b30'], power: 0.98 },
+    { ms: 17750, type: 'burst', x: 0.18, y: 0.30, colors: ['#ffd43b', '#ff3b30'], power: 0.88 },
+    { ms: 18200, type: 'burst', x: 0.82, y: 0.30, colors: ['#ff3b30', '#ffffff'], power: 0.92 },
+    { ms: 18700, type: 'fountain', x: 0.18, y: 0.82, color: '#ff4d4d', power: 1.1 },
+    { ms: 19050, type: 'fountain', x: 0.82, y: 0.82, color: '#ff4d4d', power: 1.1 },
+    { ms: 19400, type: 'burst', x: 0.50, y: 0.22, colors: ['#ffffff', '#ff4d4d', '#ffd43b'], power: 1.0 },
+    // Finale — Manny's "WOOO!" + green/gold starburst
+    { ms: 20600, type: 'mega', x: 0.50, y: 0.20, colors: ['#34d399', '#ffd43b', '#ffffff', '#10b981'], power: 1.4, flash: 0.55, stickerPop: true, confetti: true, caption: 'WOOO!! HAPPY NEW YEAR!! 🥊' },
+    { ms: 21100, type: 'burst', x: 0.22, y: 0.25, colors: ['#34d399', '#ffd43b'], power: 0.95 },
+    { ms: 21350, type: 'burst', x: 0.78, y: 0.25, colors: ['#34d399', '#ffffff'], power: 0.95 },
+  ],
+};
+
+// Synced directly to assets/memes/meme1.mp3 (17.8s TikTok @snapppp.gg Bossing Unli Rice)
+export const MEME1_TIMELINE = {
+  slotId: 'meme1',
+  durationMs: 17800,
+  events: [
+    { ms: 300, type: 'mega', x: 0.50, y: 0.36, colors: ['#ff3b30', '#22c55e', '#ffd43b'], power: 1.1, flash: 0.35, stickerPop: true, props: 'rice', caption: 'HOY! MERRY CHRISTMAS BOSSING!' },
+    { ms: 1250, type: 'burst', x: 0.26, y: 0.30, colors: ['#ef4444', '#ffd43b'], power: 0.8 },
+    { ms: 1750, type: 'burst', x: 0.74, y: 0.28, colors: ['#22c55e', '#ffffff'], power: 0.85 },
+    { ms: 2350, type: 'burst', x: 0.50, y: 0.22, colors: ['#ffd43b', '#ef4444'], power: 0.9 },
+    { ms: 3400, type: 'burst', x: 0.30, y: 0.34, colors: ['#ff6b35', '#ffd43b'], power: 0.85, props: 'rice' },
+    { ms: 4100, type: 'burst', x: 0.72, y: 0.34, colors: ['#22c55e', '#ffd43b'], power: 0.9 },
+    { ms: 4950, type: 'mega', x: 0.50, y: 0.32, colors: ['#ffd43b', '#ffffff', '#22c55e'], power: 1.15, flash: 0.4, stickerPop: true, props: 'rice', caption: 'LIBRENG UNLI RICE BOSSING! 🍚' },
+    { ms: 5900, type: 'burst', x: 0.22, y: 0.26, colors: ['#ef4444', '#ffffff'], power: 0.82 },
+    { ms: 6950, type: 'burst', x: 0.78, y: 0.26, colors: ['#22c55e', '#ffd43b'], power: 0.82 },
+    { ms: 8400, type: 'burst', x: 0.50, y: 0.20, colors: ['#ff3b30', '#ffd43b', '#22c55e'], power: 0.98, caption: 'SANA MASAYA ANG PASKO! 🎄' },
+    { ms: 9550, type: 'burst', x: 0.28, y: 0.30, colors: ['#ffd43b', '#ff6b35'], power: 0.85 },
+    { ms: 11700, type: 'burst', x: 0.72, y: 0.28, colors: ['#22c55e', '#ffffff'], power: 0.88, props: 'rice' },
+    { ms: 13150, type: 'mega', x: 0.50, y: 0.30, colors: ['#ffd43b', '#ef4444', '#ffffff'], power: 1.1, stickerPop: true, props: 'rice', caption: 'LIBRENG UNLI RICE ULET! 🍚' },
+    { ms: 15300, type: 'burst', x: 0.24, y: 0.24, colors: ['#ef4444', '#ffd43b'], power: 0.95 },
+    { ms: 16450, type: 'burst', x: 0.76, y: 0.24, colors: ['#22c55e', '#ffd43b'], power: 0.95 },
+    { ms: 16950, type: 'mega', x: 0.50, y: 0.24, colors: ['#ffd43b', '#ff3b30', '#22c55e', '#ffffff'], power: 1.3, flash: 0.45, confetti: true, stickerPop: true, caption: "'YUN LANG MGA BOSSING! MERRY CHRISTMAS!" },
+  ],
+};
+
+// All selectable virtual paputok in PAPUTOK and BUWAYA AR modes
+export const PAPUTOK_LIST = [
+  {
+    id: 'meme1',
+    name: 'BOSSING UNLI RICE',
+    subtitle: 'TikTok Meme Blast',
+    icon: '🍚',
+    color: '#ef4444',
+    accent: '#22c55e',
+    fuseMs: 350,
+    type: 'synced',
+    timeline: MEME1_TIMELINE,
+    voiceLine: 'Hoy! Merry Christmas Bossing! Libreng unli rice!',
+  },
+  {
+    id: 'buwaya',
+    name: 'BUWAYA BUSTER 5000',
+    subtitle: 'Confidential Fund Bomb',
+    icon: '🐊',
+    color: '#16a34a',
+    accent: '#ffd43b',
+    fuseMs: 950,
+    type: 'buwaya',
+    stampText: 'CONFIDENTIAL',
+    hypeText: '₱125M IN 11 DAYS...',
+    blastText: 'CONFIDENTIAL \'YAN!',
+    voiceLine: '125 million pesos in 11 days! Confidential yan!',
+    colors: ['#ffd43b', '#22c55e', '#ffffff', '#60a5fa'],
+  },
+  {
+    id: 'pork',
+    name: 'PORK BARREL PLAP-LA',
+    subtitle: 'Budget Insertion Candle',
+    icon: '🐷',
+    color: '#ec4899',
+    accent: '#ffd43b',
+    fuseMs: 650,
+    type: 'pork',
+    bursts: ['+₱1B INSERTION!', '+₱5B!', 'ROAD REBLOCKING!', 'AYUDA?!', 'APPROVED!'],
+    voiceLine: 'May insertion na naman! Approved!',
+    colors: ['#f472b6', '#ffd43b', '#ffffff'],
+  },
+  {
+    id: 'dynasty',
+    name: 'JUDAS BELT: DYNASTY',
+    subtitle: 'SR → JR → III → TITA',
+    icon: '👑',
+    color: '#dc2626',
+    accent: '#f59e0b',
+    fuseMs: 550,
+    type: 'dynasty',
+    chainLabels: ['SR.', 'JR.', 'III', 'TITA', 'PINSAN', 'BAYAW'],
+    voiceLine: 'Buong pamilya tatakbo sa 2027!',
+    colors: ['#ff3b30', '#ff9d1a', '#ffd43b', '#ffffff'],
+  },
+  {
+    id: 'flood',
+    name: 'SUPER LOLO: FLOOD',
+    subtitle: 'Ghost Project Fountain',
+    icon: '🦆',
+    color: '#0284c7',
+    accent: '#ffd43b',
+    fuseMs: 850,
+    type: 'flood',
+    hypeText: '₱500B FLOOD CONTROL!',
+    dudText: 'GHOST PROJECT DETECTED',
+    blastText: 'ETO TOTOONG PUTOK!',
+    voiceLine: 'Ghost project pala! Pero eto totoong putok!',
+    colors: ['#38bdf8', '#ffd43b', '#ffffff', '#0ea5e9'],
+  },
+  {
+    id: 'kwitis',
+    name: 'KWITIS NG BAYAN',
+    subtitle: 'Lipad Presyo Rocket',
+    icon: '🧅',
+    color: '#9333ea',
+    accent: '#fb7185',
+    fuseMs: 420,
+    type: 'kwitis',
+    launchText: 'BIGAS ₱20?! SIBUYAS ₱700!',
+    voiceLine: 'Lipad presyo! Happy New Year!',
+    colors: ['#e879f9', '#fb7185', '#ffd43b', '#ffffff'],
+  },
+  {
+    id: 'manoy',
+    name: 'SUPER MANOY.JS',
+    subtitle: 'Giveaway Dev Special',
+    icon: '💻',
+    color: '#06b6d4',
+    accent: '#a855f7',
+    fuseMs: 820,
+    type: 'manoy',
+    hypeText: 'rm -rf 2026',
+    blastText: '404: FINGERS FOUND ✓',
+    voiceLine: 'Deploy na sa prod! Kumpleto pa ang sampung daliri!',
+    colors: ['#22d3ee', '#a855f7', '#34d399', '#ffd43b', '#ff4d4d'],
+  },
+];
+
+export function getPaputokById(id) {
+  return PAPUTOK_LIST.find((p) => p.id === id) || PAPUTOK_LIST[0];
+}
