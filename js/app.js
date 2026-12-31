@@ -1,5 +1,6 @@
-// App Controller: PAPUTOK CAM / PACMAN PUTOK CAM 2027
-// Default hero mode: PACMAN CAM (front camera, 2D pop-out synced to iconic Pacman audio!)
+// App Controller: PACMAN PUTOK CAM 2027
+// Minimal Android-style Camera shell + realistic object-pooled fireworks
+// Default hero mode: PACMAN CAM (front camera, audio.currentTime * 1000 synced fireworks)
 
 import { CameraEngine } from './camera.js';
 import { GyroTracker } from './gyro.js';
@@ -29,7 +30,6 @@ const pacmanStickerFallback = document.getElementById('pacman-sticker-fallback')
 const paputokStrip = document.getElementById('paputok-strip');
 const modeButtons = Array.from(document.querySelectorAll('.mode-btn'));
 const btnShutter = document.getElementById('btn-shutter');
-const shutterEmoji = document.getElementById('shutter-emoji');
 const btnSnapshot = document.getElementById('btn-snapshot');
 const snapshotThumb = document.getElementById('snapshot-thumb');
 const snapshotIcon = document.getElementById('snapshot-icon');
@@ -70,8 +70,23 @@ let currentMode = 'pacman';
 let selectedPaputokId = PAPUTOK_LIST[0].id;
 let hasShotOnce = false;
 let toastTimer = null;
+let rafId = null;
+let lastTs = performance.now();
 
-function showToast(message, durationMs = 2400) {
+function haptic(ms = 10) {
+  try {
+    if (
+      typeof navigator.vibrate === 'function' &&
+      (!navigator.userActivation || navigator.userActivation.hasBeenActive)
+    ) {
+      navigator.vibrate(ms);
+    }
+  } catch {
+    // ignore unsupported environments
+  }
+}
+
+function showToast(message, durationMs = 2200) {
   statusToast.textContent = message;
   statusToast.hidden = false;
   clearTimeout(toastTimer);
@@ -111,7 +126,7 @@ function renderPaputokPicker() {
     btn.setAttribute('role', 'option');
     btn.setAttribute('aria-selected', String(p.id === selectedPaputokId));
     btn.innerHTML = `
-      <span class="paputok-icon" aria-hidden="true">${p.icon}</span>
+      <span class="paputok-swatch" style="background:${p.color}" aria-hidden="true"></span>
       <span class="paputok-meta">
         <span class="paputok-name">${p.name}</span>
         <span class="paputok-sub">${p.subtitle}</span>
@@ -119,8 +134,9 @@ function renderPaputokPicker() {
     `;
     btn.addEventListener('click', () => {
       selectedPaputokId = p.id;
+      haptic(8);
       renderPaputokPicker();
-      showToast(`${p.icon} ${p.name} ready!`);
+      showToast(`${p.name} selected`, 1400);
     });
     paputokStrip.appendChild(btn);
   }
@@ -132,9 +148,10 @@ function renderMemeModal() {
     const card = document.createElement('div');
     card.className = 'meme-slot-card';
 
+    const initials = slot.label.slice(0, 2).toUpperCase();
     const thumbHtml = slot.imageUrl
-      ? `<img class="meme-slot-thumb" src="${slot.imageUrl}" alt="${slot.label}" />`
-      : `<span style="font-size:20px">${slot.emoji}</span>`;
+      ? `<img class="meme-slot-thumb" src="${slot.imageUrl}" alt="${slot.label}" width="30" height="30" />`
+      : `<span class="meme-slot-badge" aria-hidden="true">${initials}</span>`;
 
     card.innerHTML = `
       <div class="meme-slot-head">
@@ -144,14 +161,14 @@ function renderMemeModal() {
         </div>
         <div class="meme-slot-actions">
           <label class="chip-btn ${slot.imageUrl ? 'has-file' : ''}">
-            ${slot.imageUrl ? '✓ Image' : '+ Image'}
+            ${slot.imageUrl ? 'Image set' : '+ Image'}
             <input type="file" accept="image/*" data-kind="image" data-slot="${slot.id}" />
           </label>
           <label class="chip-btn ${slot.audioUrl ? 'has-file' : ''}">
-            ${slot.audioUrl ? '✓ Audio' : '+ Audio'}
+            ${slot.audioUrl ? 'Audio set' : '+ Audio'}
             <input type="file" accept="audio/*" data-kind="audio" data-slot="${slot.id}" />
           </label>
-          <button type="button" class="chip-btn chip-test" data-test="${slot.id}">▶ Test</button>
+          <button type="button" class="chip-btn chip-test" data-test="${slot.id}">Test</button>
           ${slot.source !== 'default' ? `<button type="button" class="chip-btn chip-reset" data-reset="${slot.id}">Reset</button>` : ''}
         </div>
       </div>
@@ -170,7 +187,7 @@ function renderMemeModal() {
         imageFile: kind === 'image' ? file : undefined,
         audioFile: kind === 'audio' ? file : undefined,
       });
-      showToast(`Updated ${kind} for ${slotId}!`);
+      showToast(`Updated ${kind} for ${slotId}`);
     });
   });
 
@@ -184,7 +201,7 @@ function renderMemeModal() {
     btn.addEventListener('click', () => {
       const slotId = btn.dataset.test;
       audio.unlock();
-      memeModal.hidden = true;
+      closeMemeModal();
       if (slotId === 'pacman') {
         setMode('pacman');
         startPacmanShow();
@@ -192,7 +209,7 @@ function renderMemeModal() {
         setMode('paputok');
         selectedPaputokId = slotId;
         renderPaputokPicker();
-        fx.ignitePaputok(getPaputokById(slotId), 0.5, 0.54);
+        fx.ignitePaputok(getPaputokById(slotId), 0.5, 0.56);
       }
     });
   });
@@ -200,9 +217,21 @@ function renderMemeModal() {
   memeSlotList.querySelectorAll('button[data-reset]').forEach((btn) => {
     btn.addEventListener('click', () => {
       memes.resetSlot(btn.dataset.reset);
-      showToast(`Reset ${btn.dataset.reset} to default.`);
+      showToast(`Reset ${btn.dataset.reset}`);
     });
   });
+}
+
+function openMemeModal() {
+  renderMemeModal();
+  memeModal.hidden = false;
+  btnMemeClose.focus();
+}
+
+function closeMemeModal() {
+  if (memeModal.hidden) return;
+  memeModal.hidden = true;
+  btnMemes.focus();
 }
 
 function showFocusReticle(clientX, clientY) {
@@ -217,16 +246,17 @@ function showFocusReticle(clientX, clientY) {
 function startPacmanShow() {
   audio.unlock();
   hideTapHint();
+  haptic(14);
   const audioEl = audio.playMemeAudio('pacman', memes);
   fx.startSyncedShow(PACMAN_TIMELINE, audioEl, { bypassGyro: true });
   pacmanBanner.classList.remove('is-popping');
   void pacmanBanner.offsetWidth;
   pacmanBanner.classList.add('is-popping');
-  showToast('🥊 HAPPY NEW YEAR EVERYONE! Fireworks synced!');
 }
 
 async function setMode(nextMode) {
   if (currentMode === nextMode) return;
+  haptic(10);
   audio.stopMemeAudio();
   audio.stopSpeech();
   currentMode = nextMode;
@@ -241,21 +271,18 @@ async function setMode(nextMode) {
   fx.setMode(nextMode);
 
   if (nextMode === 'pacman') {
-    shutterEmoji.textContent = '🥊';
     btnShutter.setAttribute('aria-label', 'Play Pacman New Year fireworks');
-    tapHint.textContent = "Tap 🥊 for Manny's Happy New Year Fireworks!";
+    tapHint.textContent = 'Tap shutter or viewfinder to launch';
     const ok = await camera.switchToFacing('user');
-    showToast(ok ? '🥊 PACMAN CAM • Front Camera Ready!' : '🥊 PACMAN CAM • Tap 🥊 to blast!');
+    showToast(ok ? 'Front camera active' : 'Pacman Cam · Night Street mode', 1600);
   } else if (nextMode === 'buwaya') {
-    shutterEmoji.textContent = '🐊';
     btnShutter.setAttribute('aria-label', 'Fire paputok at Buwaya');
-    tapHint.textContent = 'Tap near any peeking 🐊 Buwaya to blast it!';
+    tapHint.textContent = 'Tap near peeking crocs to blast';
     await camera.switchToFacing('environment');
-    showToast('🐊 BUWAYA AR: Blast peeking crocs!');
+    showToast('Buwaya AR ready', 1400);
   } else {
-    shutterEmoji.textContent = '🔥';
     btnShutter.setAttribute('aria-label', 'Ignite virtual paputok');
-    tapHint.textContent = 'Tap viewfinder to aim & ignite • or press 🔥';
+    tapHint.textContent = 'Tap viewfinder to place and ignite';
     await camera.switchToFacing('environment');
   }
 }
@@ -263,13 +290,15 @@ async function setMode(nextMode) {
 function handleShutter() {
   audio.unlock();
   hideTapHint();
+  haptic(12);
   if (currentMode === 'pacman') {
     startPacmanShow();
     return;
   }
   const def = getPaputokById(selectedPaputokId);
-  const nx = 0.5 + (Math.random() - 0.5) * 0.24;
-  const ny = 0.54 + (Math.random() - 0.5) * 0.14;
+  const isLandscape = window.innerWidth > window.innerHeight;
+  const nx = (isLandscape ? 0.44 : 0.5) + (Math.random() - 0.5) * 0.22;
+  const ny = (isLandscape ? 0.62 : 0.56) + (Math.random() - 0.5) * 0.12;
   fx.ignitePaputok(def, nx, ny);
 }
 
@@ -283,14 +312,20 @@ fxCanvas.addEventListener('pointerdown', (e) => {
   const normY = (e.clientY - rect.top) / rect.height;
 
   showFocusReticle(e.clientX, e.clientY);
+  haptic(8);
 
   if (currentMode === 'pacman') {
-    // Extra instant pop-pop burst where tapped + start Manny show if not running
-    fx.spawnBurst(e.clientX - rect.left, e.clientY - rect.top, ['#ffd43b', '#ffffff', '#ff4d4d'], 0.95);
+    fx.spawnArchetypeBurst(
+      e.clientX - rect.left,
+      e.clientY - rect.top,
+      Math.random() < 0.45 ? 'willow' : 'chrysanthemum',
+      ['#ffd43b', '#fff6e5', '#ff453a'],
+      0.95,
+    );
     if (!fx.isSyncedShowPlaying()) {
       startPacmanShow();
     } else {
-      audio.playBoom(0.5);
+      audio.playBoom(0.45);
     }
     return;
   }
@@ -313,16 +348,18 @@ btnShutter.addEventListener('click', handleShutter);
 
 btnFlip.addEventListener('click', async () => {
   audio.unlock();
+  haptic(10);
   const ok = await camera.flipCamera();
   if (ok) {
-    showToast(camera.facingMode === 'user' ? 'Front camera active' : 'Rear camera active');
+    showToast(camera.facingMode === 'user' ? 'Front camera' : 'Rear camera', 1400);
   } else {
-    showToast(camera.lastError || 'Camera unavailable — Night Street active');
+    showToast(camera.lastError || 'Night Street mode active', 1800);
   }
 });
 
 btnSnapshot.addEventListener('click', () => {
   audio.playShutterClick();
+  haptic(14);
   shutterFlash.classList.remove('is-flashing');
   void shutterFlash.offsetWidth;
   shutterFlash.classList.add('is-flashing');
@@ -334,46 +371,50 @@ btnSnapshot.addEventListener('click', () => {
   });
   snapshotThumb.src = dataUrl;
   snapshotThumb.hidden = false;
-  snapshotIcon.hidden = true;
-  showToast('📸 Saved photo PNG!');
+  snapshotIcon.style.opacity = '0';
+  showToast('Snapshot saved', 1500);
 });
 
 btnGyro.addEventListener('click', async () => {
+  haptic(8);
   if (gyro.enabled) {
     gyro.disable();
     btnGyro.classList.remove('is-active');
     btnGyro.setAttribute('aria-pressed', 'false');
-    showToast('AR Gyro Anchor OFF');
+    showToast('AR anchor off', 1300);
     return;
   }
   const res = await gyro.enable();
   if (res.ok) {
     btnGyro.classList.add('is-active');
     btnGyro.setAttribute('aria-pressed', 'true');
-    showToast(res.mode === 'gyro' ? '🧭 AR Gyro Anchor ON (for Paputok & Buwaya)' : '🧭 Desktop AR Parallax ON');
+    showToast(res.mode === 'gyro' ? 'AR gyro anchor on' : 'AR parallax on', 1500);
   } else {
-    showToast('Gyro permission denied');
+    showToast('Motion permission denied', 1800);
   }
 });
 
 btnVoice.addEventListener('click', () => {
+  haptic(8);
   const next = !audio.voiceEnabled;
   audio.setVoiceEnabled(next);
   btnVoice.classList.toggle('is-active', next);
   btnVoice.setAttribute('aria-pressed', String(next));
-  showToast(next ? '🗣️ Meme voices ON' : '🗣️ Meme voices OFF');
+  showToast(next ? 'Voice lines on' : 'Voice lines off', 1300);
 });
 
 btnAudio.addEventListener('click', () => {
+  haptic(8);
   const nextMuted = !audio.muted;
   audio.setMuted(nextMuted);
   btnAudio.classList.toggle('is-active', !nextMuted);
   btnAudio.setAttribute('aria-pressed', String(!nextMuted));
-  audioIcon.textContent = nextMuted ? '🔇' : '🔊';
-  showToast(nextMuted ? 'Audio muted' : 'Audio ON');
+  audioIcon.textContent = nextMuted ? 'Audio muted' : 'Audio on';
+  showToast(nextMuted ? 'Audio muted' : 'Audio on', 1300);
 });
 
 btnFlash.addEventListener('click', () => {
+  haptic(8);
   const next = !fx.flashEnabled;
   fx.setFlashEnabled(next);
   btnFlash.classList.toggle('is-active', next);
@@ -381,18 +422,21 @@ btnFlash.addEventListener('click', () => {
 });
 
 btnCameraToggle.addEventListener('click', async () => {
+  haptic(8);
   const live = await camera.toggleCameraEnabled();
-  showToast(live ? '📷 Live camera ON' : '🌙 Night Street Mode ON');
+  btnCameraToggle.setAttribute('aria-pressed', String(live));
+  showToast(live ? 'Live camera on' : 'Night Street mode', 1400);
 });
 
-btnMemes.addEventListener('click', () => {
-  renderMemeModal();
-  memeModal.hidden = false;
-});
-btnMemeClose.addEventListener('click', () => { memeModal.hidden = true; });
-memeModalBackdrop.addEventListener('click', () => { memeModal.hidden = true; });
+btnMemes.addEventListener('click', openMemeModal);
+btnMemeClose.addEventListener('click', closeMemeModal);
+memeModalBackdrop.addEventListener('click', closeMemeModal);
 
 window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !memeModal.hidden) {
+    closeMemeModal();
+    return;
+  }
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
   if (e.code === 'Space') {
     e.preventDefault();
@@ -406,33 +450,65 @@ window.addEventListener('keydown', (e) => {
     selectedPaputokId = PAPUTOK_LIST[idx].id;
     if (currentMode === 'pacman') setMode('paputok');
     renderPaputokPicker();
-    showToast(`${PAPUTOK_LIST[idx].icon} ${PAPUTOK_LIST[idx].name}`);
+    showToast(PAPUTOK_LIST[idx].name, 1400);
   }
 });
 
-// Resize & Main Loop
+// ---- Orientation-safe Resize & Lifecycle ----
+
 function handleResize() {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const w = window.innerWidth;
-  const h = window.innerHeight;
+  const w = window.visualViewport?.width || window.innerWidth;
+  const h = window.visualViewport?.height || window.innerHeight;
   camera.resizeBackdrop(w, h, dpr);
   fx.resize(w, h, dpr);
 }
+
 window.addEventListener('resize', handleResize);
+window.addEventListener('orientationchange', () => {
+  gyro.handleOrientationChange();
+  setTimeout(handleResize, 60);
+  setTimeout(handleResize, 240);
+});
+if (screen.orientation?.addEventListener) {
+  screen.orientation.addEventListener('change', () => {
+    gyro.handleOrientationChange();
+    setTimeout(handleResize, 60);
+  });
+}
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', handleResize);
+}
 handleResize();
 
-let lastTs = performance.now();
 function loop(ts) {
+  if (document.hidden) {
+    rafId = null;
+    return;
+  }
   const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
   lastTs = ts;
-  camera.drawNightFallback(dt, fx.getFlashIntensity());
+  camera.drawNightFallback(dt, fx.getAmbientLight());
   fx.update(dt);
   fx.render();
-  requestAnimationFrame(loop);
+  rafId = requestAnimationFrame(loop);
 }
-requestAnimationFrame(loop);
 
-// Boot!
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  } else {
+    lastTs = performance.now();
+    if (rafId === null) rafId = requestAnimationFrame(loop);
+  }
+});
+
+rafId = requestAnimationFrame(loop);
+
+// ---- Boot ----
 memes.onChange(() => {
   syncPacmanOverlayAssets();
   if (!memeModal.hidden) renderMemeModal();
@@ -442,9 +518,9 @@ memes.loadManifest().then(() => {
   syncPacmanOverlayAssets();
 });
 
-// Try starting front camera immediately for Pacman Cam (graceful Night Street fallback if blocked/absent)
 camera.start('user').then((ok) => {
+  btnCameraToggle.setAttribute('aria-pressed', String(ok));
   if (!ok && camera.lastError) {
-    showToast('🌙 Night Street Mode ready — tap 🥊 for Pacman!');
+    showToast('Night Street · tap shutter', 2200);
   }
 });

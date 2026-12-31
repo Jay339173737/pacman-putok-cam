@@ -147,61 +147,73 @@ export class CameraEngine {
     this.bgHeight = height;
   }
 
-  drawNightFallback(dt, activeFlash = 0) {
+  drawNightFallback(dt, ambient = null) {
     if (this.isLive) return;
     const ctx = this.bgCtx;
     const w = this.bgWidth || this.bgCanvas.clientWidth || 390;
     const h = this.bgHeight || this.bgCanvas.clientHeight || 844;
     this.time += dt;
 
-    // Warm festive Philippine midnight sky gradient
+    // Cinematic midnight sky (restrained, letting the fireworks carry the brightness)
     const sky = ctx.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, '#040611');
-    sky.addColorStop(0.45, '#0c1229');
-    sky.addColorStop(0.76, '#1f162f');
-    sky.addColorStop(1, '#26131c');
+    sky.addColorStop(0, '#03050a');
+    sky.addColorStop(0.5, '#070b17');
+    sky.addColorStop(0.8, '#0f1020');
+    sky.addColorStop(1, '#090810');
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle city horizon glow + reactive blast bounce
-    const glowAlpha = 0.28 + Math.min(0.45, activeFlash * 0.4);
-    const horizonGlow = ctx.createRadialGradient(w * 0.5, h * 0.72, 10, w * 0.5, h * 0.72, w * 0.85);
-    horizonGlow.addColorStop(0, `rgba(255, 136, 40, ${glowAlpha.toFixed(3)})`);
-    horizonGlow.addColorStop(0.55, `rgba(180, 50, 90, ${(glowAlpha * 0.42).toFixed(3)})`);
-    horizonGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = horizonGlow;
+    // Subtle real-time light bounce from the active firework explosion
+    const amb = typeof ambient === 'object' && ambient ? ambient : { x: 0.5, y: 0.35, r: 255, g: 165, b: 60, intensity: typeof ambient === 'number' ? ambient : 0 };
+    if (amb.intensity > 0.01) {
+      const gx = amb.x * w;
+      const gy = amb.y * h;
+      const rad = Math.max(w, h) * 0.72;
+      const bounce = ctx.createRadialGradient(gx, gy, 0, gx, gy, rad);
+      bounce.addColorStop(0, `rgba(${amb.r}, ${amb.g}, ${amb.b}, ${(amb.intensity * 0.22).toFixed(3)})`);
+      bounce.addColorStop(0.5, `rgba(${amb.r}, ${amb.g}, ${amb.b}, ${(amb.intensity * 0.07).toFixed(3)})`);
+      bounce.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = bounce;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // Subtle warm distant city haze along the horizon
+    const horizon = ctx.createRadialGradient(w * 0.5, h * 0.82, 10, w * 0.5, h * 0.82, Math.max(w, h) * 0.6);
+    horizon.addColorStop(0, 'rgba(255, 160, 80, 0.11)');
+    horizon.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = horizon;
     ctx.fillRect(0, 0, w, h);
 
-    // Twinkling stars
+    // Crisp twinkling stars
     for (const s of this.stars) {
-      const a = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(this.time * s.speed + s.twinkle));
-      ctx.fillStyle = `rgba(255, 246, 224, ${a.toFixed(2)})`;
+      const a = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(this.time * s.speed + s.twinkle));
+      ctx.fillStyle = `rgba(240, 244, 255, ${a.toFixed(2)})`;
       ctx.beginPath();
       ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Soft glowing full/crescent moon (no hard opaque cutout circle)
-    const mx = w * 0.8;
-    const my = h * 0.16;
+    // Understated crescent moon (placed clear of Manny's corner sticker in both orientations)
+    const mx = w * (w > h ? 0.64 : 0.62);
+    const my = h * (w > h ? 0.18 : 0.21);
     ctx.save();
-    ctx.fillStyle = 'rgba(255, 240, 186, 0.92)';
-    ctx.shadowColor = 'rgba(255, 220, 120, 0.52)';
-    ctx.shadowBlur = 22;
+    ctx.fillStyle = 'rgba(248, 238, 200, 0.88)';
+    ctx.shadowColor = 'rgba(248, 224, 150, 0.35)';
+    ctx.shadowBlur = 18;
     ctx.beginPath();
-    ctx.arc(mx, my, 19, 0.35 * Math.PI, 1.85 * Math.PI, false);
-    ctx.quadraticCurveTo(mx + 1, my - 2, mx + 19 * Math.cos(0.35 * Math.PI), my + 19 * Math.sin(0.35 * Math.PI));
+    ctx.arc(mx, my, 16, 0.35 * Math.PI, 1.85 * Math.PI, false);
+    ctx.quadraticCurveTo(mx + 1, my - 2, mx + 16 * Math.cos(0.35 * Math.PI), my + 16 * Math.sin(0.35 * Math.PI));
     ctx.closePath();
     ctx.fill();
     ctx.restore();
 
     // Distant barangay skyline silhouettes
-    const baseY = h * 0.82;
-    ctx.fillStyle = '#080912';
+    const baseY = h * 0.83;
+    ctx.fillStyle = '#06070c';
     for (const b of this.buildings) {
       const bx = b.x * w;
       const bw = b.w * w + 2;
-      const bh = b.h * h * 0.62;
+      const bh = b.h * h * 0.55;
       const by = baseY - bh;
 
       ctx.fillRect(bx, by, bw, bh + (h - baseY));
@@ -209,16 +221,16 @@ export class CameraEngine {
       if (b.roof === 'gable') {
         ctx.beginPath();
         ctx.moveTo(bx - 3, by + 2);
-        ctx.lineTo(bx + bw * 0.5, by - 22);
+        ctx.lineTo(bx + bw * 0.5, by - 20);
         ctx.lineTo(bx + bw + 3, by + 2);
         ctx.closePath();
         ctx.fill();
       } else if (b.roof === 'tank') {
-        ctx.fillRect(bx + bw * 0.55, by - 16, bw * 0.25, 16);
+        ctx.fillRect(bx + bw * 0.55, by - 14, bw * 0.25, 14);
       }
 
-      // Warm lit house windows
-      ctx.fillStyle = 'rgba(255, 205, 110, 0.48)';
+      // Soft distant lit windows
+      ctx.fillStyle = 'rgba(255, 208, 130, 0.3)';
       const cols = 3;
       for (let i = 0; i < b.windows; i++) {
         if ((i * 7 + b.windows) % 3 === 0) continue;
@@ -226,46 +238,41 @@ export class CameraEngine {
         const row = Math.floor(i / cols);
         const wx = bx + 10 + col * ((bw - 20) / cols);
         const wy = by + 16 + row * 22;
-        if (wy + 12 < baseY - 8) {
-          ctx.fillRect(wx, wy, 7, 10);
+        if (wy + 10 < baseY - 8) {
+          ctx.fillRect(wx, wy, 6, 8);
         }
       }
-      ctx.fillStyle = '#080912';
+      ctx.fillStyle = '#06070c';
     }
 
-    // Iconic Pinoy street fiesta bunting / banderitas lines
+    // Restrained warm street string lights
     ctx.save();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
+    ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(0, h * 0.64);
-    ctx.quadraticCurveTo(w * 0.5, h * 0.72, w, h * 0.61);
+    ctx.moveTo(0, h * 0.68);
+    ctx.quadraticCurveTo(w * 0.5, h * 0.74, w, h * 0.66);
     ctx.stroke();
 
-    const flagColors = ['#ff4d4d', '#ffd43b', '#38bdf8', '#4ade80', '#f472b6'];
-    const flagCount = 14;
-    for (let i = 1; i < flagCount; i++) {
-      const t = i / flagCount;
+    const bulbs = 12;
+    for (let i = 1; i < bulbs; i++) {
+      const t = i / bulbs;
       const fx = t * w;
-      const fy = (1 - t) * (1 - t) * (h * 0.64) + 2 * (1 - t) * t * (h * 0.72) + t * t * (h * 0.61);
-      ctx.fillStyle = flagColors[i % flagColors.length];
-      ctx.globalAlpha = 0.55;
+      const fy = (1 - t) * (1 - t) * (h * 0.68) + 2 * (1 - t) * t * (h * 0.74) + t * t * (h * 0.66);
+      ctx.fillStyle = 'rgba(255, 214, 130, 0.55)';
       ctx.beginPath();
-      ctx.moveTo(fx - 6, fy);
-      ctx.lineTo(fx + 6, fy - 1);
-      ctx.lineTo(fx, fy + 14);
-      ctx.closePath();
+      ctx.arc(fx, fy + 2, 1.8, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
 
-    // Subtle ground asphalt fade for placed paputok
-    const ground = ctx.createLinearGradient(0, baseY - 20, 0, h);
-    ground.addColorStop(0, 'rgba(9, 8, 16, 0.15)');
-    ground.addColorStop(0.45, 'rgba(12, 11, 20, 0.92)');
-    ground.addColorStop(1, '#06060b');
+    // Subtle ground fade
+    const ground = ctx.createLinearGradient(0, baseY - 12, 0, h);
+    ground.addColorStop(0, 'rgba(6, 7, 12, 0.2)');
+    ground.addColorStop(0.5, 'rgba(7, 7, 11, 0.92)');
+    ground.addColorStop(1, '#040407');
     ctx.fillStyle = ground;
-    ctx.fillRect(0, baseY - 20, w, h - baseY + 20);
+    ctx.fillRect(0, baseY - 12, w, h - baseY + 12);
   }
 
   captureCompositePhoto(fxCanvas, options = {}) {
@@ -308,40 +315,44 @@ export class CameraEngine {
     // 2. FX Canvas
     ctx.drawImage(fxCanvas, 0, 0, width, height);
 
-    // 3. Pacman Cam Overlay (if active)
+    // 3. Pacman Cam Overlay (if active, landscape-aware positioning)
     if (mode === 'pacman') {
-      // Corner live badge
-      ctx.fillStyle = 'rgba(210, 22, 34, 0.92)';
-      this._roundRect(ctx, 16, 20, 128, 28, 14);
+      const isLandscape = width > height;
+      const badgeX = isLandscape ? 20 : 16;
+      const stickerSize = isLandscape ? 66 : 68;
+      const stickerX = width - stickerSize - 18;
+
+      ctx.fillStyle = 'rgba(217, 38, 38, 0.9)';
+      this._roundRect(ctx, badgeX, 18, 118, 26, 6);
       ctx.fill();
       ctx.fillStyle = '#fff';
-      ctx.font = '800 12px system-ui, sans-serif';
+      ctx.font = '700 11px system-ui, sans-serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText('● LIVE • GenSan', 28, 34);
+      ctx.fillText('● LIVE • GENSAN', badgeX + 10, 31);
 
       if (pacmanImg && pacmanImg.complete && pacmanImg.naturalWidth > 0) {
         ctx.save();
-        this._roundRect(ctx, width - 88, 18, 70, 70, 14);
+        this._roundRect(ctx, stickerX, 18, stickerSize, stickerSize, 12);
         ctx.clip();
-        ctx.drawImage(pacmanImg, width - 88, 18, 70, 70);
+        ctx.drawImage(pacmanImg, stickerX, 18, stickerSize, stickerSize);
         ctx.restore();
-        ctx.strokeStyle = '#ffd43b';
-        ctx.lineWidth = 3;
-        this._roundRect(ctx, width - 88, 18, 70, 70, 14);
+        ctx.strokeStyle = 'rgba(245, 197, 66, 0.9)';
+        ctx.lineWidth = 2;
+        this._roundRect(ctx, stickerX, 18, stickerSize, stickerSize, 12);
         ctx.stroke();
       }
 
       ctx.save();
-      const fontSize = Math.max(22, Math.min(44, width * 0.068));
+      const fontSize = Math.max(20, Math.min(40, isLandscape ? height * 0.068 : width * 0.06));
       ctx.font = `900 ${fontSize}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
-      ctx.lineWidth = 7;
-      ctx.strokeStyle = '#7a1100';
-      ctx.fillStyle = '#ffe047';
-      ctx.strokeText(pacmanHeadline.toUpperCase(), width * 0.5, height - 42);
-      ctx.fillText(pacmanHeadline.toUpperCase(), width * 0.5, height - 42);
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+      ctx.fillStyle = '#ffe26a';
+      ctx.strokeText(pacmanHeadline.toUpperCase(), width * 0.5, height - (isLandscape ? 26 : 42));
+      ctx.fillText(pacmanHeadline.toUpperCase(), width * 0.5, height - (isLandscape ? 26 : 42));
       ctx.restore();
     }
 

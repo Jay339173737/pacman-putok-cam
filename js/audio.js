@@ -296,6 +296,26 @@ export class AudioEngine {
     });
   }
 
+  playMicroCrackle() {
+    if (this.muted) return;
+    const ctx = this.unlock();
+    if (!ctx || !this.noiseBuffer) return;
+    const t = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 2600 + Math.random() * 1400;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.065, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(ctx.destination);
+    src.start(t);
+    src.stop(t + 0.05);
+  }
+
   playShutterClick() {
     if (this.muted) return;
     const ctx = this.unlock();

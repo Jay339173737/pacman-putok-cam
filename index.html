@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#09090d" />
+  <meta name="theme-color" content="#08080b" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0b0f'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23f5c542'/%3E%3Cpath d='M16 4v5m0 14v5M4 16h5m14 0h5M7.5 7.5l3.5 3.5m10 10l3.5 3.5m0-17L21 11M11 21l-3.5 3.5' stroke='%23f5c542' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E" />
   <title>PACMAN PUTOK CAM 2027 — Happy New Year Everyone!</title>
-  <meta name="description" content="Front-camera Manny Pacquiao Happy New Year fireworks synced to the iconic pop-pop audio — plus Buwaya AR and virtual Pinoy meme paputok!" />
+  <meta name="description" content="Front-camera Manny Pacquiao Happy New Year fireworks synced to the iconic pop-pop audio — plus Buwaya AR and virtual Pinoy meme paputok." />
   <meta property="og:title" content="PACMAN PUTOK CAM 2027 — Happy New Year Everyone!" />
-  <meta property="og:description" content="Open your front cam, hit 🥊, and fire Manny's iconic Happy New Year fireworks — zero missing fingers!" />
+  <meta property="og:description" content="Open your front cam, hit the shutter, and fire Manny's iconic Happy New Year fireworks — zero missing fingers." />
   <meta property="og:type" content="website" />
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -16,13 +17,13 @@
     <!-- Layer 1: Live camera video -->
     <video id="camera-feed" class="camera-feed" autoplay playsinline muted></video>
 
-    <!-- Layer 2: Automatic Night Street fallback backdrop -->
+    <!-- Layer 2: Atmospheric Night Street fallback backdrop -->
     <canvas id="bg-canvas" class="bg-canvas" aria-hidden="true"></canvas>
 
-    <!-- Layer 3: Fullscreen AR FX & Meme Canvas -->
-    <canvas id="fx-canvas" class="fx-canvas" aria-label="Interactive virtual paputok camera canvas"></canvas>
+    <!-- Layer 3: Fullscreen realistic fireworks & meme canvas -->
+    <canvas id="fx-canvas" class="fx-canvas" aria-label="Interactive virtual paputok camera viewfinder"></canvas>
 
-    <!-- Layer 4: Android Focus / Placement Reticle -->
+    <!-- Layer 4: Subtle Android Camera Tap-to-Focus Reticle -->
     <div id="focus-reticle" class="focus-reticle" aria-hidden="true">
       <span class="focus-ring"></span>
       <span class="focus-dot"></span>
@@ -30,106 +31,181 @@
 
     <!-- Layer 5: Buwaya AR Score Chip (only in buwaya mode) -->
     <div id="buwaya-hud" class="buwaya-hud" hidden>
-      <span class="buwaya-hud-icon">🐊</span>
-      <span>BLASTED: <strong id="buwaya-score">0</strong></span>
-      <span class="buwaya-hud-hint">Tap to fire near crocs!</span>
+      <svg class="hud-inline-svg" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3v3m0 12v3M3 12h3m12 0h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      </svg>
+      <span class="buwaya-label">BLASTED</span>
+      <strong id="buwaya-score" class="tabular">0</strong>
     </div>
 
     <!-- Layer 6: Pacman Cam Overlay (default hero mode) -->
     <div id="pacman-overlay" class="pacman-overlay">
       <div class="pacman-vignette"></div>
-      <div class="pacman-live-badge">
-        <span class="live-dot"></span>
-        <span>LIVE • GenSan</span>
+
+      <div class="pacman-live-badge" aria-label="Live from General Santos">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span>LIVE</span>
+        <span class="live-sep" aria-hidden="true">•</span>
+        <span>GenSan</span>
       </div>
+
       <div class="pacman-corner-sticker" id="pacman-corner-sticker" aria-hidden="true">
-        <img id="pacman-sticker-img" class="pacman-sticker-img" alt="" hidden />
+        <img id="pacman-sticker-img" class="pacman-sticker-img" alt="" width="64" height="64" hidden />
         <div id="pacman-sticker-fallback" class="pacman-sticker-fallback">
-          <span class="gloves-emoji">🥊</span>
-          <span class="champ-tag">2027</span>
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M12 2l2.6 5.6L21 8.4l-4.5 4.2 1.1 6.1L12 15.8l-5.6 2.9 1.1-6.1L3 8.4l6.4-.8L12 2z" fill="currentColor"/>
+          </svg>
+          <span class="champ-tag tabular">2027</span>
         </div>
       </div>
+
       <div class="pacman-banner" id="pacman-banner">
-        <span class="pacman-kicker">🎉 FRONT CAM SPECIAL 🎉</span>
         <span class="pacman-headline" id="pacman-headline">HAPPY NEW YEAR EVERYONE!</span>
       </div>
     </div>
 
-    <!-- Layer 7: Camera Status Toast -->
+    <!-- Layer 7: Subtle transient status toast -->
     <div id="status-toast" class="status-toast" role="status" aria-live="polite" hidden></div>
 
-    <!-- Layer 8: Camera Shutter Flash -->
+    <!-- Layer 8: Camera shutter flash -->
     <div id="shutter-flash" class="shutter-flash" aria-hidden="true"></div>
 
-    <!-- Android Camera Top Bar -->
+    <!-- Viewfinder Utility Bar (Portrait: top bar · Landscape: left rail) -->
     <header class="hud-top">
       <div class="top-left">
-        <div class="brand-pill" title="PAPUTOK CAM: Buwaya Edition">
-          <span class="brand-dot"></span>
-          <span class="brand-name">PAPUTOK CAM</span>
-        </div>
-        <div class="safety-pill" id="safety-pill" title="100% digital — safe fingers!">
-          🖐️ <span id="finger-count">10/10</span>
+        <div class="safety-pill" id="safety-pill" title="100% digital — 10 out of 10 fingers safe">
+          <svg class="safety-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6l7-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M9.2 12.2l1.9 1.9 3.7-3.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span id="finger-count" class="tabular">10/10</span>
         </div>
       </div>
 
       <div class="top-actions" role="toolbar" aria-label="Camera controls">
-        <button type="button" class="icon-btn" id="btn-gyro" aria-pressed="false" title="Toggle Gyro 3D AR Anchor">
-          <span aria-hidden="true">🧭</span>
+        <button type="button" class="icon-btn" id="btn-gyro" aria-pressed="false" aria-label="Toggle gyroscope AR anchor" title="Toggle AR Gyro Anchor">
+          <svg class="ui-svg icon-outline" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <polygon points="15.5,8.5 13.6,13.6 8.5,15.5 10.4,10.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+          </svg>
+          <svg class="ui-svg icon-filled" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.9"/>
+            <polygon points="15.5,8.5 13.6,13.6 8.5,15.5 10.4,10.4" fill="currentColor"/>
+          </svg>
           <span class="btn-tag">AR</span>
         </button>
-        <button type="button" class="icon-btn is-active" id="btn-voice" aria-pressed="true" title="Toggle Meme Voice Lines">
-          <span aria-hidden="true">🗣️</span>
+
+        <button type="button" class="icon-btn is-active" id="btn-voice" aria-pressed="true" aria-label="Toggle meme voice lines" title="Toggle Meme Voice Lines">
+          <svg class="ui-svg icon-outline" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 4a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V7a3 3 0 0 0-3-3z" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3M9 20h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <svg class="ui-svg icon-filled" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 4a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V7a3 3 0 0 0-3-3z" fill="currentColor"/>
+            <path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3M9 20h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
         </button>
-        <button type="button" class="icon-btn is-active" id="btn-audio" aria-pressed="true" title="Mute / Unmute Audio">
-          <span aria-hidden="true" id="audio-icon">🔊</span>
+
+        <button type="button" class="icon-btn is-active" id="btn-audio" aria-pressed="true" aria-label="Mute or unmute audio" title="Mute / Unmute Audio (M)">
+          <svg class="ui-svg icon-on" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 9.5h3.5L13 5.5v13l-4.5-4H5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z" fill="currentColor"/>
+            <path d="M16.2 8.8a4.5 4.5 0 0 1 0 6.4M18.8 6.4a8 8 0 0 1 0 11.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <svg class="ui-svg icon-off" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 9.5h3.5L13 5.5v13l-4.5-4H5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M16.5 9.5l4 5m0-5l-4 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span id="audio-icon" class="sr-only">Audio on</span>
         </button>
-        <button type="button" class="icon-btn is-active" id="btn-flash" aria-pressed="true" title="Toggle Blast Flash FX">
-          <span aria-hidden="true">⚡</span>
+
+        <button type="button" class="icon-btn is-active" id="btn-flash" aria-pressed="true" aria-label="Toggle blast flash effect" title="Toggle Blast Flash FX">
+          <svg class="ui-svg icon-outline" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M13 3L5.5 13h6L10.5 21 18.5 10.5h-6L13 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+          </svg>
+          <svg class="ui-svg icon-filled" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M13 3L5.5 13h6L10.5 21 18.5 10.5h-6L13 3z" fill="currentColor" stroke="currentColor" stroke-width="0.6" stroke-linejoin="round"/>
+          </svg>
         </button>
-        <button type="button" class="icon-btn" id="btn-memes" title="Customize Meme Images, Sounds & Text">
-          <span aria-hidden="true">🎭</span>
+
+        <button type="button" class="icon-btn" id="btn-memes" aria-label="Open Meme Studio" title="Custom Meme Studio">
+          <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M8 15l2.8-3 2.7 2.8 2.2-2.2 2.3 2.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="9" cy="9" r="1.2" fill="currentColor"/>
+          </svg>
         </button>
-        <button type="button" class="icon-btn" id="btn-camera-toggle" title="Toggle Live Camera / Night Street Mode">
-          <span aria-hidden="true" id="cam-toggle-icon">📷</span>
+
+        <button type="button" class="icon-btn" id="btn-camera-toggle" aria-pressed="true" aria-label="Toggle live camera or night street backdrop" title="Toggle Live Camera / Night Street">
+          <svg class="ui-svg icon-on" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 8.5A2 2 0 0 1 6 6.5h2l1.4-2h5.2l1.4 2h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <circle cx="12" cy="12.5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          </svg>
+          <svg class="ui-svg icon-off" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z" fill="currentColor"/>
+          </svg>
         </button>
       </div>
     </header>
 
-    <!-- Subtle hint chip shown above deck until first shot -->
+    <!-- Subtle hint chip shown until first tap -->
     <div id="tap-hint" class="tap-hint">
-      Tap 🥊 for Manny's Happy New Year Fireworks!
+      Tap shutter or viewfinder to launch
     </div>
 
-    <!-- Android Camera Bottom Control Deck -->
+    <!-- Bottom / Right Camera Control Deck -->
     <section class="hud-bottom" aria-label="Firecracker and camera controls">
-      <!-- Paputok Selector Carousel -->
+      <!-- Paputok Selector Strip (hidden in Pacman Cam) -->
       <div class="paputok-strip" id="paputok-strip" role="listbox" aria-label="Select virtual paputok"></div>
 
-      <!-- Mode Strip (Android Camera style — Pacman Cam first!) -->
+      <!-- Mode Switcher (Portrait: row above shutter · Landscape: right rail) -->
       <nav class="mode-strip" aria-label="Camera modes">
-        <button type="button" class="mode-btn is-active" data-mode="pacman">PACMAN CAM</button>
+        <button type="button" class="mode-btn is-active" data-mode="pacman">PACMAN</button>
         <button type="button" class="mode-btn" data-mode="paputok">PAPUTOK</button>
-        <button type="button" class="mode-btn" data-mode="buwaya">BUWAYA AR</button>
+        <button type="button" class="mode-btn" data-mode="buwaya">BUWAYA</button>
       </nav>
 
-      <!-- Shutter Row -->
+      <!-- Shutter Row (Portrait: horizontal · Landscape: vertical rail) -->
       <div class="shutter-row">
-        <button type="button" class="side-btn gallery-btn" id="btn-snapshot" title="Save Photo Snapshot (PNG)">
+        <button type="button" class="side-btn gallery-btn" id="btn-snapshot" aria-label="Save photo snapshot" title="Save Photo Snapshot (PNG)">
           <img id="snapshot-thumb" class="snapshot-thumb" alt="Last saved photo" hidden />
-          <span id="snapshot-icon" aria-hidden="true">📸</span>
+          <svg id="snapshot-icon" class="side-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4" y="5" width="16" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <circle cx="9.2" cy="9.8" r="1.4" fill="currentColor"/>
+            <path d="M5.5 16.5l4.2-4.2 3.1 3.1 2.2-2.2 3.5 3.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
         </button>
 
         <button type="button" class="shutter-btn" id="btn-shutter" aria-label="Play Pacman New Year fireworks">
           <span class="shutter-ring">
             <span class="shutter-core">
-              <span id="shutter-emoji" aria-hidden="true">🥊</span>
+              <span id="shutter-glyph" class="shutter-glyph" aria-hidden="true">
+                <!-- Default Pacman burst emblem -->
+                <svg class="glyph-svg glyph-pacman" viewBox="0 0 24 24">
+                  <path d="M12 2.8v4.2m0 10v4.2M2.8 12h4.2m10 0h4.2M5.6 5.6l3 3m6.8 6.8l3 3m0-12.8l-3 3m-6.8 6.8l-3 3" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+                  <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+                </svg>
+                <svg class="glyph-svg glyph-paputok" viewBox="0 0 24 24">
+                  <path d="M12 3c2.4 3 5.5 6 5.5 10.2A5.5 5.5 0 0 1 6.5 13.2C6.5 10 8.3 7.4 9.7 5.8c.2 1.8 1 2.8 1.9 3.1C12.2 6.8 12.2 4.8 12 3z" fill="currentColor"/>
+                </svg>
+                <svg class="glyph-svg glyph-buwaya" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="6.8" fill="none" stroke="currentColor" stroke-width="2"/>
+                  <path d="M12 2.5v3.5m0 12v3.5M2.5 12H6m12 0h3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  <circle cx="12" cy="12" r="2" fill="currentColor"/>
+                </svg>
+              </span>
+              <span id="shutter-emoji" class="sr-only">Pacman</span>
             </span>
           </span>
         </button>
 
-        <button type="button" class="side-btn flip-btn" id="btn-flip" title="Flip Front / Back Camera (F)">
-          <span aria-hidden="true">🔄</span>
+        <button type="button" class="side-btn flip-btn" id="btn-flip" aria-label="Flip front and back camera" title="Flip Camera (F)">
+          <svg class="side-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M19 8.5A7.5 7.5 0 0 0 6.8 6.3L5 8.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M5 4.4v3.9h3.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M5 15.5a7.5 7.5 0 0 0 12.2 2.2L19 15.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M19 19.6v-3.9h-3.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
         </button>
       </div>
     </section>
@@ -140,17 +216,21 @@
       <div class="meme-modal-sheet">
         <div class="meme-modal-header">
           <div>
-            <h2 id="meme-modal-title">🎭 Custom Meme Studio</h2>
-            <p class="meme-modal-sub">Upload your own meme image, voice clip, and pop-up text for each paputok.</p>
+            <h2 id="meme-modal-title">Meme Studio</h2>
+            <p class="meme-modal-sub">Attach custom images, audio clips, and pop-up captions per paputok.</p>
           </div>
-          <button type="button" class="modal-close-btn" id="btn-meme-close" aria-label="Close meme studio">✕</button>
+          <button type="button" class="modal-close-btn" id="btn-meme-close" aria-label="Close meme studio">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </button>
         </div>
 
         <div class="meme-slot-list" id="meme-slot-list"></div>
 
         <div class="meme-modal-footer">
           <p class="meme-deploy-tip">
-            For permanent GitHub Pages hosting, drop files in <code>assets/memes/</code> (e.g. <code>buwaya.png</code>, <code>buwaya.mp3</code>, <code>pacman.mp3</code>) and list them in <code>assets/memes/manifest.json</code>.
+            For GitHub Pages, place files in <code>assets/memes/</code> and register them in <code>assets/memes/manifest.json</code>.
           </p>
         </div>
       </div>

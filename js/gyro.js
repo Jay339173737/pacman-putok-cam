@@ -18,8 +18,16 @@ export class GyroTracker {
     this.smoothPitch = 0;
     this.pointerParallaxX = 0; // fallback subtle parallax on desktop
     this.pointerParallaxY = 0;
+    this.needsRebaseline = false;
 
     this._onOrientation = this._handleOrientation.bind(this);
+  }
+
+  handleOrientationChange() {
+    // Re-baseline gently on screen rotation so anchored paputok never jump wildly
+    this.needsRebaseline = true;
+    this.pointerParallaxX = 0;
+    this.pointerParallaxY = 0;
   }
 
   async enable() {
@@ -58,12 +66,13 @@ export class GyroTracker {
 
   _handleOrientation(e) {
     if (e.alpha == null && e.beta == null) return;
-    if (!this.hasSensorData) {
+    if (!this.hasSensorData || this.needsRebaseline) {
       this.yaw = e.alpha ?? 0;
       this.pitch = e.beta ?? 60;
       this.smoothYaw = this.yaw;
       this.smoothPitch = this.pitch;
       this.hasSensorData = true;
+      this.needsRebaseline = false;
       return;
     }
     this.yaw = e.alpha ?? this.yaw;
