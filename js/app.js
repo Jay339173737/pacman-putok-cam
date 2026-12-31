@@ -16,12 +16,12 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   };
 }
 
-import { CameraEngine } from './camera.js?v=8';
-import { GyroTracker } from './gyro.js?v=8';
-import { MemeManager } from './memes.js?v=8';
-import { AudioEngine } from './audio.js?v=8';
-import { PAPUTOK_LIST, PACMAN_TIMELINE, getPaputokById } from './paputok.js?v=8';
-import { FXEngine } from './fx-engine.js?v=8';
+import { CameraEngine } from './camera.js?v=9';
+import { GyroTracker } from './gyro.js?v=9';
+import { MemeManager } from './memes.js?v=9';
+import { AudioEngine } from './audio.js?v=9';
+import { PAPUTOK_LIST, PACMAN_TIMELINE, getPaputokById } from './paputok.js?v=9';
+import { FXEngine } from './fx-engine.js?v=9';
 
 const shell = document.getElementById('camera-shell');
 const videoEl = document.getElementById('camera-feed');

@@ -1,5 +1,7 @@
 # 🎆 PAPUTOK CAM: Buwaya Edition (2027)
 
+Made by **Jayrold Barreto**
+
 An interactive, **zero-backend, Android Camera–style** virtual *paputok* web app built for the **CLAUDE PRO GIVEAWAY: Online Paputok Edition**.
 
 ## Highlights

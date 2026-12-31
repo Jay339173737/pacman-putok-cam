@@ -398,7 +398,7 @@ body {
   position: absolute;
   left: 16px;
   right: 16px;
-  bottom: calc(158px + var(--safe-bottom));
+  bottom: calc(166px + var(--safe-bottom));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -443,7 +443,7 @@ body {
 /* Clear "Open Camera" CTA Banner (auto-hidden when camera.isLive is true) */
 .camera-cta {
   position: absolute;
-  bottom: calc(248px + var(--safe-bottom));
+  bottom: calc(256px + var(--safe-bottom));
   left: 50%;
   transform: translateX(-50%);
   z-index: 9;
@@ -465,11 +465,11 @@ body {
 
 .camera-shell[data-mode="paputok"] .camera-cta,
 .camera-shell[data-mode="buwaya"] .camera-cta {
-  bottom: calc(252px + var(--safe-bottom));
+  bottom: calc(260px + var(--safe-bottom));
 }
 
 .camera-shell[data-mode="pacman"] .camera-cta {
-  bottom: calc(248px + var(--safe-bottom));
+  bottom: calc(256px + var(--safe-bottom));
 }
 
 /* Hide redundant tap-hint in PAPUTOK/BUWAYA where the dock label + sky prompt already guide the user */
@@ -913,7 +913,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 20px calc(12px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(12px + var(--safe-left));
+  padding: 20px calc(12px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(12px + var(--safe-left));
   background: linear-gradient(0deg, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.42) 65%, rgba(0, 0, 0, 0) 100%);
   pointer-events: none;
 }
@@ -931,7 +931,7 @@ body {
 }
 
 .camera-shell[data-mode="pacman"] .tap-hint {
-  bottom: calc(210px + var(--safe-bottom));
+  bottom: calc(218px + var(--safe-bottom));
 }
 
 .paputok-dock {
@@ -1231,6 +1231,22 @@ body {
 .camera-shell[data-mode="paputok"] .glyph-paputok,
 .camera-shell[data-mode="buwaya"] .glyph-buwaya {
   display: block;
+}
+
+/* Creator Credit */
+.creator-credit {
+  position: absolute;
+  bottom: calc(5px + var(--safe-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(245, 245, 247, 0.76);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 /* ============================================================
@@ -1713,6 +1729,14 @@ body {
     left: calc(50% - 46px);
   }
 
+  .creator-credit {
+    left: auto;
+    right: calc(14px + var(--safe-right));
+    bottom: calc(10px + var(--safe-bottom));
+    transform: none;
+    text-align: right;
+  }
+
   .meme-modal {
     align-items: center;
     padding: 16px;
@@ -1837,6 +1861,12 @@ body {
 
   .pacman-headline {
     font-size: clamp(18px, 2.9vw, 26px);
+  }
+
+  .creator-credit {
+    bottom: calc(6px + var(--safe-bottom));
+    right: calc(10px + var(--safe-right));
+    font-size: 9.5px;
   }
 }
 
