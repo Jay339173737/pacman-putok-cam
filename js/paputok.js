@@ -1,62 +1,68 @@
 // Paputok Definitions & Audio-Synced Meme Timelines
 
 // Synced directly to assets/memes/pacman.mp3 (22.0s trimmed from 7.5s -> 29.5s)
-// Peak timestamps measured directly from Manny Pacquiao's real firework pops & shouts.
-// Includes pre-launched rising mortar shells (~450ms ahead) so shells ascend and break ON beat!
+// Choreographed to the authentic 4-act structure of Manny Pacquiao's real GenSan video (pacman_raw.mp4):
+// - Act 1 (0–6.5s): Diagonal roaring golden fountains + ascending comets -> "HAPPY NEW YEAR EVERYONE!" triple burst (6000ms)
+// - Act 2 (8.5–15.5s): Continuous diagonal golden fountain jets + sky willow/crackling clusters
+// - Act 3 (16.2–18.2s): Iconic crimson/hot-pink rising comet volley lighting smoke pink-red (fin_17300ms_red_launch.jpg)
+// - Act 4 (18.3–21.8s): Blazing white-gold needle palm -> giant emerald-white crackling crown ("WOOO!" 20600ms)
 export const PACMAN_TIMELINE = {
   slotId: 'pacman',
   durationMs: 22000,
   events: [
-    // Opening BIG backyard fountain pops framing both shoulders
-    { ms: 350, type: 'fountain', x: 0.80, y: 0.86, color: '#ffe066', power: 1.48 },
-    { ms: 800, type: 'fountain', x: 0.20, y: 0.86, color: '#fff3c4', power: 1.42 },
-    { ms: 900, type: 'shell', fromX: 0.82, fromY: 0.88, x: 0.78, y: 0.24, flightSec: 0.45, archetype: 'chrysanthemum', colors: ['#ffd43b', '#fff6e5', '#ff922b'], power: 1.38 },
-    { ms: 1200, type: 'shell', fromX: 0.18, fromY: 0.88, x: 0.22, y: 0.26, flightSec: 0.45, archetype: 'chrysanthemum', colors: ['#fff3c4', '#ffd43b'], power: 1.35 },
-    // First big "Happy New Year!" double burst at 2200ms
+    // Act 1 — Diagonal roaring backyard golden fountains framing both shoulders
+    { ms: 300, type: 'fountain', x: 0.80, y: 0.88, color: '#ffe066', power: 1.52, angleDeg: -16 },
+    { ms: 700, type: 'fountain', x: 0.80, y: 0.88, color: '#ffd43b', power: 1.48, angleDeg: -14 },
+    { ms: 850, type: 'fountain', x: 0.20, y: 0.88, color: '#fff3c4', power: 1.44, angleDeg: 16 },
+    { ms: 900, type: 'shell', fromX: 0.82, fromY: 0.88, x: 0.78, y: 0.24, flightSec: 0.48, archetype: 'chrysanthemum', colors: ['#ffd43b', '#fff6e5', '#ff922b'], power: 1.4 },
+    { ms: 1200, type: 'shell', fromX: 0.18, fromY: 0.88, x: 0.22, y: 0.26, flightSec: 0.48, archetype: 'chrysanthemum', colors: ['#fff3c4', '#ffd43b'], power: 1.38 },
+    // First big "Happy New Year!" burst at 2200ms
     { ms: 1700, type: 'shell', fromX: 0.50, fromY: 0.88, x: 0.50, y: 0.19, flightSec: 0.5, archetype: 'willow', colors: ['#ffd43b', '#fff6e5', '#ff922b'], power: 1.65, flash: 0.36, caption: 'HAPPY NEW YEAR!' },
-    { ms: 2200, type: 'burst', x: 0.22, y: 0.26, archetype: 'peony_ring', colors: ['#ffd43b', '#ff6b35', '#fff6e5'], power: 1.35 },
-    { ms: 2200, type: 'burst', x: 0.78, y: 0.26, archetype: 'peony_ring', colors: ['#ffd43b', '#ff6b35', '#fff6e5'], power: 1.35 },
-    { ms: 2650, type: 'fountain', x: 0.82, y: 0.86, color: '#ffd43b', power: 1.48 },
-    { ms: 2950, type: 'burst', x: 0.24, y: 0.22, archetype: 'chrysanthemum', colors: ['#fff6e5', '#ffd43b'], power: 1.32 },
-    { ms: 3450, type: 'burst', x: 0.76, y: 0.22, archetype: 'peony_ring', colors: ['#ffbe0b', '#fb5607', '#fff6e5'], power: 1.38 },
-    // Escalating twin fountains leading into the iconic shout
-    { ms: 4850, type: 'fountain', x: 0.17, y: 0.86, color: '#ffe066', power: 1.56 },
-    { ms: 5480, type: 'shell', fromX: 0.50, fromY: 0.88, x: 0.50, y: 0.17, flightSec: 0.52, archetype: 'salute', colors: ['#ffd43b', '#fff6e5', '#ff3b30', '#34d399'], power: 1.82 },
-    { ms: 5550, type: 'fountain', x: 0.83, y: 0.86, color: '#ffe066', power: 1.6 },
-    // PEAK 1.0 — "HAPPY NEW YEAR EVERYONE!" TRIPLE MEGA BURST
-    { ms: 6000, type: 'mega', x: 0.50, y: 0.17, archetype: 'salute', colors: ['#ffd43b', '#fff6e5', '#ff3b30'], power: 1.82, flash: 0.56, stickerPop: true, confetti: true, caption: 'HAPPY NEW YEAR EVERYONE!' },
-    { ms: 6000, type: 'burst', x: 0.18, y: 0.24, archetype: 'willow', colors: ['#ffd43b', '#ff9d1a', '#fff6e5'], power: 1.52 },
-    { ms: 6000, type: 'burst', x: 0.82, y: 0.24, archetype: 'willow', colors: ['#ffd43b', '#ff3b30', '#fff6e5'], power: 1.52 },
-    { ms: 6500, type: 'burst', x: 0.20, y: 0.24, archetype: 'peony_ring', colors: ['#ffd43b', '#fff6e5'], power: 1.42 },
-    { ms: 6500, type: 'burst', x: 0.80, y: 0.24, archetype: 'peony_ring', colors: ['#ff9d1a', '#fff6e5'], power: 1.42 },
-    // Continuous grand golden fountain & sky barrage (center stays open for your face)
-    { ms: 9050, type: 'fountain', x: 0.82, y: 0.86, color: '#ffd43b', power: 1.62, flash: 0.22 },
-    { ms: 9550, type: 'burst', x: 0.78, y: 0.22, archetype: 'willow', colors: ['#ffd43b', '#ffae00'], power: 1.45 },
-    { ms: 10050, type: 'fountain', x: 0.18, y: 0.86, color: '#ffe066', power: 1.58 },
-    { ms: 10400, type: 'burst', x: 0.22, y: 0.24, archetype: 'willow', colors: ['#ffd43b', '#fff6e5'], power: 1.44 },
-    { ms: 10700, type: 'burst', x: 0.80, y: 0.28, archetype: 'chrysanthemum', colors: ['#ffbe0b', '#fff6e5'], power: 1.38 },
-    { ms: 11400, type: 'fountain', x: 0.83, y: 0.86, color: '#ffae00', power: 1.52 },
+    { ms: 2200, type: 'burst', x: 0.22, y: 0.26, archetype: 'peony_ring', colors: ['#ffd43b', '#ff6b35', '#fff6e5'], power: 1.36 },
+    { ms: 2200, type: 'burst', x: 0.78, y: 0.26, archetype: 'peony_ring', colors: ['#ffd43b', '#ff6b35', '#fff6e5'], power: 1.36 },
+    { ms: 2650, type: 'fountain', x: 0.82, y: 0.88, color: '#ffd43b', power: 1.5, angleDeg: -16 },
+    { ms: 2950, type: 'burst', x: 0.24, y: 0.22, archetype: 'chrysanthemum', colors: ['#fff6e5', '#ffd43b'], power: 1.34 },
+    { ms: 3450, type: 'burst', x: 0.76, y: 0.22, archetype: 'peony_ring', colors: ['#ffbe0b', '#fb5607', '#fff6e5'], power: 1.4 },
+    // Escalating twin diagonal fountains leading into the iconic shout
+    { ms: 4850, type: 'fountain', x: 0.17, y: 0.88, color: '#ffe066', power: 1.56, angleDeg: 18 },
+    { ms: 5480, type: 'shell', fromX: 0.50, fromY: 0.88, x: 0.50, y: 0.17, flightSec: 0.52, archetype: 'palm', colors: ['#ffd43b', '#fffdf5', '#ff9d1a'], power: 1.82 },
+    { ms: 5550, type: 'fountain', x: 0.83, y: 0.88, color: '#ffe066', power: 1.62, angleDeg: -18 },
+    // PEAK 1.0 — "HAPPY NEW YEAR EVERYONE!" BLINDING TRIPLE MEGA BURST
+    { ms: 6000, type: 'mega', x: 0.50, y: 0.17, archetype: 'salute', colors: ['#ffd43b', '#fffdf5', '#ff3b30'], power: 1.85, flash: 0.58, stickerPop: true, confetti: true, caption: 'HAPPY NEW YEAR EVERYONE!' },
+    { ms: 6000, type: 'burst', x: 0.18, y: 0.24, archetype: 'palm', colors: ['#ffd43b', '#ff9d1a', '#fffdf5'], power: 1.52 },
+    { ms: 6000, type: 'burst', x: 0.82, y: 0.24, archetype: 'palm', colors: ['#ffd43b', '#ff3b30', '#fffdf5'], power: 1.52 },
+    { ms: 6500, type: 'burst', x: 0.20, y: 0.24, archetype: 'peony_ring', colors: ['#ffd43b', '#fff6e5'], power: 1.44 },
+    { ms: 6500, type: 'burst', x: 0.80, y: 0.24, archetype: 'peony_ring', colors: ['#ff9d1a', '#fff6e5'], power: 1.44 },
+    // Act 2 — Continuous diagonal roaring golden jet (matches mid_10000ms.jpg) + upper sky bursts
+    { ms: 9050, type: 'fountain', x: 0.84, y: 0.88, color: '#ffe066', power: 1.65, angleDeg: -22, flash: 0.2 },
+    { ms: 9450, type: 'fountain', x: 0.84, y: 0.88, color: '#ffd43b', power: 1.6, angleDeg: -20 },
+    { ms: 9550, type: 'burst', x: 0.78, y: 0.22, archetype: 'willow', colors: ['#ffd43b', '#ffae00'], power: 1.48 },
+    { ms: 10050, type: 'fountain', x: 0.18, y: 0.88, color: '#ffe066', power: 1.58, angleDeg: 18 },
+    { ms: 10400, type: 'burst', x: 0.22, y: 0.24, archetype: 'willow', colors: ['#ffd43b', '#fff6e5'], power: 1.46 },
+    { ms: 10700, type: 'burst', x: 0.80, y: 0.28, archetype: 'chrysanthemum', colors: ['#ffbe0b', '#fff6e5'], power: 1.4 },
+    { ms: 11400, type: 'fountain', x: 0.84, y: 0.88, color: '#ffae00', power: 1.55, angleDeg: -18 },
     { ms: 11950, type: 'burst', x: 0.18, y: 0.20, archetype: 'peony_ring', colors: ['#ffd43b', '#ff9d1a', '#fff6e5'], power: 1.48 },
     { ms: 12450, type: 'burst', x: 0.82, y: 0.20, archetype: 'peony_ring', colors: ['#ffd43b', '#ff9d1a', '#fff6e5'], power: 1.48 },
-    { ms: 13000, type: 'shell', fromX: 0.50, fromY: 0.88, x: 0.50, y: 0.16, flightSec: 0.45, archetype: 'willow', colors: ['#ffe066', '#fff6e5'], power: 1.62, caption: 'HAPPY 2027!' },
-    // Dramatic crimson & white sky-flower chrysanthemum sequence
-    { ms: 16200, type: 'shell', fromX: 0.22, fromY: 0.88, x: 0.24, y: 0.21, flightSec: 0.45, archetype: 'chrysanthemum', colors: ['#ff3b30', '#fff6e5', '#ffd43b'], power: 1.58, flash: 0.4 },
-    { ms: 16650, type: 'mega', x: 0.24, y: 0.21, archetype: 'peony_ring', colors: ['#ff3b30', '#fff6e5', '#ffd43b'], power: 1.65, flash: 0.36 },
-    { ms: 16650, type: 'burst', x: 0.76, y: 0.21, archetype: 'chrysanthemum', colors: ['#ff3b30', '#ffd43b', '#fff6e5'], power: 1.48 },
-    { ms: 16950, type: 'burst', x: 0.76, y: 0.20, archetype: 'chrysanthemum', colors: ['#ff3b30', '#ff9d94', '#fff6e5'], power: 1.46 },
-    { ms: 17350, type: 'burst', x: 0.50, y: 0.16, archetype: 'peony_ring', colors: ['#fff6e5', '#ff3b30'], power: 1.54 },
-    { ms: 17750, type: 'burst', x: 0.18, y: 0.29, archetype: 'chrysanthemum', colors: ['#ffd43b', '#ff3b30'], power: 1.42 },
-    { ms: 18200, type: 'burst', x: 0.82, y: 0.29, archetype: 'chrysanthemum', colors: ['#ff3b30', '#fff6e5'], power: 1.46 },
-    { ms: 18700, type: 'fountain', x: 0.18, y: 0.86, color: '#ff4d4d', power: 1.58 },
-    { ms: 19050, type: 'fountain', x: 0.82, y: 0.86, color: '#ff4d4d', power: 1.58 },
-    { ms: 19400, type: 'burst', x: 0.50, y: 0.20, archetype: 'salute', colors: ['#fff6e5', '#ff3b30', '#ffd43b'], power: 1.58 },
-    // Finale — Manny's "WOOO!" GRAND TRIPLE EMERALD & GOLD CROWN
-    { ms: 20120, type: 'shell', fromX: 0.50, fromY: 0.88, x: 0.50, y: 0.19, flightSec: 0.48, archetype: 'salute', colors: ['#34d399', '#ffd43b', '#fff6e5'], power: 1.85 },
-    { ms: 20600, type: 'mega', x: 0.50, y: 0.19, archetype: 'willow', colors: ['#34d399', '#ffd43b', '#fff6e5'], power: 1.85, flash: 0.56, stickerPop: true, confetti: true, caption: 'WOOO! HAPPY NEW YEAR!' },
-    { ms: 20600, type: 'burst', x: 0.20, y: 0.24, archetype: 'peony_ring', colors: ['#34d399', '#ffd43b', '#fff6e5'], power: 1.54 },
-    { ms: 20600, type: 'burst', x: 0.80, y: 0.24, archetype: 'peony_ring', colors: ['#34d399', '#ffd43b', '#fff6e5'], power: 1.54 },
-    { ms: 21100, type: 'burst', x: 0.22, y: 0.24, archetype: 'chrysanthemum', colors: ['#34d399', '#ffd43b'], power: 1.48 },
-    { ms: 21350, type: 'burst', x: 0.78, y: 0.24, archetype: 'chrysanthemum', colors: ['#34d399', '#fff6e5'], power: 1.48 },
+    { ms: 13000, type: 'shell', fromX: 0.50, fromY: 0.88, x: 0.50, y: 0.16, flightSec: 0.46, archetype: 'willow', colors: ['#ffe066', '#fff6e5'], power: 1.62, caption: 'HAPPY 2027!' },
+    // Act 3 — Iconic crimson / hot-pink rising comet volley (matches fin_17300ms_red_launch.jpg & fin_18100ms_burst1.jpg)
+    { ms: 16200, type: 'shell', fromX: 0.82, fromY: 0.88, x: 0.48, y: 0.18, flightSec: 0.58, archetype: 'chrysanthemum', colors: ['#ff2d55', '#fffdf5', '#ff5c8a'], tailColor: '#ff2d55', power: 1.55, flash: 0.34 },
+    { ms: 16500, type: 'fountain', x: 0.80, y: 0.88, color: '#ff2d55', power: 1.58, angleDeg: -22 },
+    { ms: 16750, type: 'shell', fromX: 0.78, fromY: 0.88, x: 0.56, y: 0.20, flightSec: 0.55, archetype: 'palm', colors: ['#ff5c8a', '#fffdf5', '#ff2d55'], tailColor: '#ff5c8a', power: 1.62 },
+    { ms: 17050, type: 'fountain', x: 0.78, y: 0.88, color: '#ff5c8a', power: 1.56, angleDeg: -20 },
+    { ms: 17350, type: 'shell', fromX: 0.76, fromY: 0.88, x: 0.46, y: 0.17, flightSec: 0.52, archetype: 'peony_ring', colors: ['#ff2d55', '#fffdf5', '#ffd43b'], tailColor: '#ff2d55', power: 1.58 },
+    { ms: 17650, type: 'fountain', x: 0.20, y: 0.88, color: '#ff2d55', power: 1.48, angleDeg: 18 },
+    { ms: 17880, type: 'burst', x: 0.52, y: 0.18, archetype: 'palm', colors: ['#fffdf5', '#ff5c8a', '#ffd43b'], power: 1.68, flash: 0.38 },
+    // Act 4 — Blazing white-gold needle palm -> giant emerald-white crackling crown ("WOOO!" 20600ms)
+    { ms: 18400, type: 'shell', fromX: 0.52, fromY: 0.88, x: 0.50, y: 0.16, flightSec: 0.46, archetype: 'palm', colors: ['#fffdf5', '#ffd43b', '#ffe57f'], tailColor: '#ffd43b', power: 1.88, flash: 0.46 },
+    { ms: 18900, type: 'mega', x: 0.50, y: 0.16, archetype: 'palm', colors: ['#fffdf5', '#ffd43b', '#ffe57f'], power: 1.88, flash: 0.48 },
+    { ms: 19350, type: 'burst', x: 0.24, y: 0.22, archetype: 'willow', colors: ['#fffdf5', '#ffd43b'], power: 1.54 },
+    { ms: 19600, type: 'burst', x: 0.76, y: 0.22, archetype: 'palm', colors: ['#a7f3d0', '#fffdf5', '#34d399'], power: 1.62 },
+    { ms: 20120, type: 'shell', fromX: 0.50, fromY: 0.88, x: 0.50, y: 0.18, flightSec: 0.48, archetype: 'palm', colors: ['#6ee7b7', '#fffdf5', '#34d399'], tailColor: '#34d399', power: 1.9 },
+    { ms: 20600, type: 'mega', x: 0.50, y: 0.18, archetype: 'palm', colors: ['#34d399', '#fffdf5', '#ffd43b'], power: 1.9, flash: 0.58, stickerPop: true, confetti: true, caption: 'WOOO! HAPPY NEW YEAR!' },
+    { ms: 20600, type: 'burst', x: 0.20, y: 0.24, archetype: 'peony_ring', colors: ['#6ee7b7', '#ffd43b', '#fffdf5'], power: 1.56 },
+    { ms: 20600, type: 'burst', x: 0.80, y: 0.24, archetype: 'peony_ring', colors: ['#34d399', '#ffd43b', '#fffdf5'], power: 1.56 },
+    { ms: 21100, type: 'burst', x: 0.22, y: 0.24, archetype: 'chrysanthemum', colors: ['#34d399', '#fffdf5'], power: 1.5 },
+    { ms: 21350, type: 'burst', x: 0.78, y: 0.24, archetype: 'chrysanthemum', colors: ['#a7f3d0', '#ffd43b'], power: 1.5 },
   ],
 };
 

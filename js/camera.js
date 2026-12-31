@@ -168,15 +168,15 @@ export class CameraEngine {
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle real-time light bounce from the active firework explosion
+    // Subtle real-time atmospheric light scatter from bright explosions
     const amb = typeof ambient === 'object' && ambient ? ambient : { x: 0.5, y: 0.35, r: 255, g: 165, b: 60, intensity: typeof ambient === 'number' ? ambient : 0 };
     if (amb.intensity > 0.01) {
       const gx = amb.x * w;
       const gy = amb.y * h;
-      const rad = Math.max(w, h) * 0.72;
+      const rad = Math.max(w, h) * 0.78;
       const bounce = ctx.createRadialGradient(gx, gy, 0, gx, gy, rad);
-      bounce.addColorStop(0, `rgba(${amb.r}, ${amb.g}, ${amb.b}, ${(amb.intensity * 0.24).toFixed(3)})`);
-      bounce.addColorStop(0.5, `rgba(${amb.r}, ${amb.g}, ${amb.b}, ${(amb.intensity * 0.08).toFixed(3)})`);
+      bounce.addColorStop(0, `rgba(${amb.r}, ${amb.g}, ${amb.b}, ${(amb.intensity * 0.28).toFixed(3)})`);
+      bounce.addColorStop(0.42, `rgba(${amb.r}, ${amb.g}, ${amb.b}, ${(amb.intensity * 0.1).toFixed(3)})`);
       bounce.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = bounce;
       ctx.fillRect(0, 0, w, h);

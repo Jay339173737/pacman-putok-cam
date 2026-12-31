@@ -16,12 +16,12 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   };
 }
 
-import { CameraEngine } from './camera.js?v=10';
-import { GyroTracker } from './gyro.js?v=10';
-import { MemeManager } from './memes.js?v=10';
-import { AudioEngine } from './audio.js?v=10';
-import { PAPUTOK_LIST, PACMAN_TIMELINE, getPaputokById } from './paputok.js?v=10';
-import { FXEngine } from './fx-engine.js?v=10';
+import { CameraEngine } from './camera.js?v=11';
+import { GyroTracker } from './gyro.js?v=11';
+import { MemeManager } from './memes.js?v=11';
+import { AudioEngine } from './audio.js?v=11';
+import { PAPUTOK_LIST, PACMAN_TIMELINE, getPaputokById } from './paputok.js?v=11';
+import { FXEngine } from './fx-engine.js?v=11';
 
 const shell = document.getElementById('camera-shell');
 const videoEl = document.getElementById('camera-feed');
@@ -386,14 +386,14 @@ function startPacmanShow() {
   haptic(14);
   const audioEl = audio.playMemeAudio('pacman', memes);
   fx.startSyncedShow(PACMAN_TIMELINE, audioEl, { bypassGyro: true });
-  // Immediate BIG opening visual bursts framing the subject
+  // Immediate opening bursts matching Act 1 of the reference video (angled golden fountains + overhead palm)
   const w = window.innerWidth;
   const h = window.innerHeight;
-  fx.spawnFountain(w * 0.8, h * 0.86, '#ffe066', 1.48);
-  fx.spawnFountain(w * 0.2, h * 0.86, '#fff3c4', 1.42);
-  fx.spawnArchetypeBurst(w * 0.5, h * 0.2, 'salute', ['#ffd43b', '#fff6e5', '#ff3b30'], 1.45);
-  fx.spawnArchetypeBurst(w * 0.22, h * 0.26, 'willow', ['#ffd43b', '#ff9d1a'], 1.25);
-  fx.spawnArchetypeBurst(w * 0.78, h * 0.26, 'willow', ['#ffd43b', '#ff3b30'], 1.25);
+  fx.spawnFountain(w * 0.8, h * 0.88, '#ffe066', 1.54, -16);
+  fx.spawnFountain(w * 0.2, h * 0.88, '#fff3c4', 1.46, 16);
+  fx.spawnArchetypeBurst(w * 0.5, h * 0.19, 'palm', ['#ffd43b', '#fffdf5', '#ff9d1a'], 1.5);
+  fx.spawnArchetypeBurst(w * 0.22, h * 0.26, 'willow', ['#ffd43b', '#ff9d1a'], 1.28);
+  fx.spawnArchetypeBurst(w * 0.78, h * 0.26, 'willow', ['#ffd43b', '#ff3b30'], 1.28);
   pacmanBanner.classList.remove('is-popping');
   void pacmanBanner.offsetWidth;
   pacmanBanner.classList.add('is-popping');
