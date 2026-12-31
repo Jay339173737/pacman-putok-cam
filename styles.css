@@ -194,6 +194,109 @@ body {
   font-weight: 700;
 }
 
+/* Minimal Sky AR Guide & Calibration Pill (PAPUTOK & BUWAYA AR only) */
+.sky-prompt {
+  position: absolute;
+  top: calc(58px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 28px);
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: rgba(10, 10, 14, 0.72);
+  border: 1px solid var(--hairline);
+  transition: opacity 0.25s ease;
+}
+
+.sky-prompt[hidden] {
+  display: none;
+}
+
+.camera-shell[data-mode="buwaya"] .sky-prompt {
+  top: calc(96px + var(--safe-top));
+}
+
+.camera-shell[data-mode="paputok"] .status-toast {
+  top: calc(132px + var(--safe-top));
+}
+
+.camera-shell[data-mode="buwaya"] .status-toast {
+  top: calc(168px + var(--safe-top));
+}
+
+.sky-prompt-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.sky-arrow-svg {
+  width: 14px;
+  height: 14px;
+  color: var(--accent-pacman);
+  flex-shrink: 0;
+}
+
+.sky-pitch {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--accent-pacman);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.sky-prompt-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sky-action-btn {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--hairline-strong);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sky-action-btn.is-accent {
+  border-color: rgba(245, 197, 66, 0.6);
+  background: rgba(245, 197, 66, 0.16);
+  color: var(--accent-pacman);
+}
+
+.sky-action-btn[hidden] {
+  display: none;
+}
+
+.sky-prompt.is-compact .sky-prompt-text {
+  display: none;
+}
+
+.sky-prompt.is-compact {
+  flex-direction: row;
+  padding: 4px 8px;
+  gap: 6px;
+  opacity: 0.85;
+}
+
 /* ============================================================
    Pacman Cam Overlay (Minimal, Subject-Safe Framing)
    ============================================================ */
@@ -1180,6 +1283,26 @@ body {
   .buwaya-hud {
     top: calc(14px + var(--safe-top));
     left: calc(50% - 46px);
+  }
+
+  .sky-prompt {
+    top: calc(14px + var(--safe-top));
+    left: calc(50% - 46px);
+    flex-direction: row;
+    padding: 5px 10px;
+    gap: 8px;
+  }
+
+  .camera-shell[data-mode="buwaya"] .sky-prompt {
+    top: calc(50px + var(--safe-top));
+  }
+
+  .camera-shell[data-mode="paputok"] .status-toast {
+    top: calc(56px + var(--safe-top));
+  }
+
+  .camera-shell[data-mode="buwaya"] .status-toast {
+    top: calc(92px + var(--safe-top));
   }
 
   .status-toast {

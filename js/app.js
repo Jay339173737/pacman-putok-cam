@@ -20,6 +20,10 @@ const statusToast = document.getElementById('status-toast');
 
 const buwayaHud = document.getElementById('buwaya-hud');
 const buwayaScoreEl = document.getElementById('buwaya-score');
+const skyPrompt = document.getElementById('sky-prompt');
+const skyPitchEl = document.getElementById('sky-pitch');
+const btnCalibrate = document.getElementById('btn-calibrate');
+const btnMotionPerm = document.getElementById('btn-motion-perm');
 const pacmanOverlay = document.getElementById('pacman-overlay');
 const pacmanBanner = document.getElementById('pacman-banner');
 const pacmanHeadline = document.getElementById('pacman-headline');
@@ -72,6 +76,34 @@ let hasShotOnce = false;
 let toastTimer = null;
 let rafId = null;
 let lastTs = performance.now();
+let lastPitchText = '';
+
+// Pointer drag-to-look state (smooth desktop / non-gyro sky tilting!)
+let dragState = {
+  active: false,
+  moved: false,
+  startX: 0,
+  startY: 0,
+  lastX: 0,
+  lastY: 0,
+};
+
+function updateSkyPromptUI() {
+  const isAR = currentMode === 'paputok' || currentMode === 'buwaya';
+  skyPrompt.hidden = !isAR;
+  if (!isAR) return;
+
+  btnMotionPerm.hidden = gyro.permissionState !== 'prompt';
+  const v = gyro.getViewAngles();
+  const rounded = Math.round(v.pitchDeg);
+  const label = `${rounded >= 0 ? '+' : ''}${rounded}°`;
+  if (label !== lastPitchText) {
+    lastPitchText = label;
+    skyPitchEl.textContent = label;
+  }
+  // Collapse guide copy cleanly once the user tilts up toward the sky or fires once
+  skyPrompt.classList.toggle('is-compact', v.pitchDeg > 14 || (hasShotOnce && gyro.permissionState !== 'prompt'));
+}
 
 function haptic(ms = 10) {
   try {
@@ -273,16 +305,29 @@ async function setMode(nextMode) {
   if (nextMode === 'pacman') {
     btnShutter.setAttribute('aria-label', 'Play Pacman New Year fireworks');
     tapHint.textContent = 'Tap shutter or viewfinder to launch';
+    updateSkyPromptUI();
     const ok = await camera.switchToFacing('user');
     showToast(ok ? 'Front camera active' : 'Pacman Cam · Night Street mode', 1600);
   } else if (nextMode === 'buwaya') {
     btnShutter.setAttribute('aria-label', 'Fire paputok at Buwaya');
-    tapHint.textContent = 'Tap near peeking crocs to blast';
+    tapHint.textContent = 'Tap near peeking crocs · drag to look';
+    const autoOn = gyro.tryAutoEnable();
+    if (autoOn) {
+      btnGyro.classList.add('is-active');
+      btnGyro.setAttribute('aria-pressed', 'true');
+    }
+    updateSkyPromptUI();
     await camera.switchToFacing('environment');
-    showToast('Buwaya AR ready', 1400);
+    showToast('Tilt toward the sky · tap to fire', 1800);
   } else {
     btnShutter.setAttribute('aria-label', 'Ignite virtual paputok');
-    tapHint.textContent = 'Tap viewfinder to place and ignite';
+    tapHint.textContent = 'Tap sky to launch · drag or arrows to tilt';
+    const autoOn = gyro.tryAutoEnable();
+    if (autoOn) {
+      btnGyro.classList.add('is-active');
+      btnGyro.setAttribute('aria-pressed', 'true');
+    }
+    updateSkyPromptUI();
     await camera.switchToFacing('environment');
   }
 }
@@ -304,8 +349,45 @@ function handleShutter() {
 
 // ---- Events ----
 
+// Pointer interaction: quick tap launches into the sky; drag pans/tilts the sky in AR modes!
 fxCanvas.addEventListener('pointerdown', (e) => {
   audio.unlock();
+  dragState.active = true;
+  dragState.moved = false;
+  dragState.startX = e.clientX;
+  dragState.startY = e.clientY;
+  dragState.lastX = e.clientX;
+  dragState.lastY = e.clientY;
+});
+
+fxCanvas.addEventListener('pointermove', (e) => {
+  const rect = fxCanvas.getBoundingClientRect();
+  const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+  gyro.setPointerNormalized(nx, ny);
+
+  if (dragState.active && currentMode !== 'pacman') {
+    const dx = e.clientX - dragState.lastX;
+    const dy = e.clientY - dragState.lastY;
+    if (Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY) > 10) {
+      dragState.moved = true;
+    }
+    if (dragState.moved) {
+      // Drag up looks up into sky; drag right pans left/right naturally
+      gyro.adjustManualLook(-dx * 0.16, dy * 0.16);
+      updateSkyPromptUI();
+    }
+    dragState.lastX = e.clientX;
+    dragState.lastY = e.clientY;
+  }
+});
+
+const finishPointer = (e) => {
+  if (!dragState.active) return;
+  const wasDrag = dragState.moved;
+  dragState.active = false;
+  if (wasDrag) return;
+
   hideTapHint();
   const rect = fxCanvas.getBoundingClientRect();
   const normX = (e.clientX - rect.left) / rect.width;
@@ -331,13 +413,30 @@ fxCanvas.addEventListener('pointerdown', (e) => {
   }
 
   fx.ignitePaputok(getPaputokById(selectedPaputokId), normX, normY);
+  updateSkyPromptUI();
+};
+
+fxCanvas.addEventListener('pointerup', finishPointer);
+fxCanvas.addEventListener('pointercancel', () => { dragState.active = false; });
+
+btnCalibrate.addEventListener('click', () => {
+  haptic(10);
+  gyro.calibrate();
+  updateSkyPromptUI();
+  showToast('Horizon calibrated to current angle', 1600);
 });
 
-fxCanvas.addEventListener('pointermove', (e) => {
-  const rect = fxCanvas.getBoundingClientRect();
-  const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-  const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-  gyro.setPointerNormalized(nx, ny);
+btnMotionPerm.addEventListener('click', async () => {
+  haptic(10);
+  const res = await gyro.enable();
+  if (res.ok) {
+    btnGyro.classList.add('is-active');
+    btnGyro.setAttribute('aria-pressed', 'true');
+    showToast('Motion sensors enabled · tilt toward sky', 1800);
+  } else {
+    showToast('Motion blocked · drag screen to tilt sky', 2200);
+  }
+  updateSkyPromptUI();
 });
 
 modeButtons.forEach((btn) => {
@@ -441,6 +540,24 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Space') {
     e.preventDefault();
     handleShutter();
+  } else if (e.key === 'ArrowUp' && currentMode !== 'pacman') {
+    e.preventDefault();
+    gyro.adjustManualLook(0, 6);
+    updateSkyPromptUI();
+  } else if (e.key === 'ArrowDown' && currentMode !== 'pacman') {
+    e.preventDefault();
+    gyro.adjustManualLook(0, -6);
+    updateSkyPromptUI();
+  } else if (e.key === 'ArrowLeft' && currentMode !== 'pacman') {
+    e.preventDefault();
+    gyro.adjustManualLook(-8, 0);
+    updateSkyPromptUI();
+  } else if (e.key === 'ArrowRight' && currentMode !== 'pacman') {
+    e.preventDefault();
+    gyro.adjustManualLook(8, 0);
+    updateSkyPromptUI();
+  } else if (e.key.toLowerCase() === 'c' && currentMode !== 'pacman') {
+    btnCalibrate.click();
   } else if (e.key.toLowerCase() === 'f') {
     btnFlip.click();
   } else if (e.key.toLowerCase() === 'm') {
@@ -488,9 +605,11 @@ function loop(ts) {
   }
   const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
   lastTs = ts;
-  camera.drawNightFallback(dt, fx.getAmbientLight());
+  const viewAngles = currentMode === 'pacman' ? null : gyro.getViewAngles();
+  camera.drawNightFallback(dt, fx.getAmbientLight(), viewAngles);
   fx.update(dt);
   fx.render();
+  if (currentMode !== 'pacman') updateSkyPromptUI();
   rafId = requestAnimationFrame(loop);
 }
 
@@ -524,3 +643,6 @@ camera.start('user').then((ok) => {
     showToast('Night Street · tap shutter', 2200);
   }
 });
+
+// Lightweight debug/test handle for orientation & launch QA
+window.__paputokSky = { gyro, fx, camera, setMode };

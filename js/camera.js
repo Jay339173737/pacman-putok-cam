@@ -147,19 +147,24 @@ export class CameraEngine {
     this.bgHeight = height;
   }
 
-  drawNightFallback(dt, ambient = null) {
+  drawNightFallback(dt, ambient = null, viewAngles = null) {
     if (this.isLive) return;
     const ctx = this.bgCtx;
     const w = this.bgWidth || this.bgCanvas.clientWidth || 390;
     const h = this.bgHeight || this.bgCanvas.clientHeight || 844;
     this.time += dt;
 
-    // Cinematic midnight sky (restrained, letting the fireworks carry the brightness)
+    // Tilt-reactive sky shift when in AR sky modes (PAPUTOK / BUWAYA AR); static in PACMAN CAM
+    const pitchShiftY = viewAngles ? (viewAngles.pitchDeg * (h * 0.0115)) : 0;
+    const yawShiftX = viewAngles ? -(viewAngles.yawDeg * (w * 0.012)) : 0;
+    const horizonY = h * 0.83 + pitchShiftY;
+
+    // Cinematic midnight sky (deepens subtly as you tilt upward into open sky)
     const sky = ctx.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, '#03050a');
-    sky.addColorStop(0.5, '#070b17');
-    sky.addColorStop(0.8, '#0f1020');
-    sky.addColorStop(1, '#090810');
+    sky.addColorStop(0, '#020308');
+    sky.addColorStop(0.52, '#060914');
+    sky.addColorStop(0.84, '#0d0e1c');
+    sky.addColorStop(1, '#08070d');
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, h);
 
@@ -170,109 +175,125 @@ export class CameraEngine {
       const gy = amb.y * h;
       const rad = Math.max(w, h) * 0.72;
       const bounce = ctx.createRadialGradient(gx, gy, 0, gx, gy, rad);
-      bounce.addColorStop(0, `rgba(${amb.r}, ${amb.g}, ${amb.b}, ${(amb.intensity * 0.22).toFixed(3)})`);
-      bounce.addColorStop(0.5, `rgba(${amb.r}, ${amb.g}, ${amb.b}, ${(amb.intensity * 0.07).toFixed(3)})`);
+      bounce.addColorStop(0, `rgba(${amb.r}, ${amb.g}, ${amb.b}, ${(amb.intensity * 0.24).toFixed(3)})`);
+      bounce.addColorStop(0.5, `rgba(${amb.r}, ${amb.g}, ${amb.b}, ${(amb.intensity * 0.08).toFixed(3)})`);
       bounce.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = bounce;
       ctx.fillRect(0, 0, w, h);
     }
 
-    // Subtle warm distant city haze along the horizon
-    const horizon = ctx.createRadialGradient(w * 0.5, h * 0.82, 10, w * 0.5, h * 0.82, Math.max(w, h) * 0.6);
-    horizon.addColorStop(0, 'rgba(255, 160, 80, 0.11)');
-    horizon.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = horizon;
-    ctx.fillRect(0, 0, w, h);
+    // Subtle warm distant city haze along the moving horizon
+    if (horizonY > -80 && horizonY < h + 220) {
+      const horizon = ctx.createRadialGradient(w * 0.5, horizonY, 10, w * 0.5, horizonY, Math.max(w, h) * 0.6);
+      horizon.addColorStop(0, 'rgba(255, 160, 80, 0.12)');
+      horizon.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = horizon;
+      ctx.fillRect(0, 0, w, h);
+    }
 
-    // Crisp twinkling stars
+    // Crisp twinkling stars with natural parallax wrapping
+    const starOffsetX = yawShiftX * 0.45;
+    const starOffsetY = pitchShiftY * 0.62;
     for (const s of this.stars) {
-      const a = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(this.time * s.speed + s.twinkle));
+      const a = 0.28 + 0.58 * (0.5 + 0.5 * Math.sin(this.time * s.speed + s.twinkle));
+      let sx = ((s.x * w + starOffsetX) % w + w) % w;
+      let sy = ((s.y * h * 1.45 + starOffsetY) % (h * 0.92) + (h * 0.92)) % (h * 0.92);
+      if (sy > horizonY + 12) continue;
       ctx.fillStyle = `rgba(240, 244, 255, ${a.toFixed(2)})`;
       ctx.beginPath();
-      ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+      ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Understated crescent moon (placed clear of Manny's corner sticker in both orientations)
-    const mx = w * (w > h ? 0.64 : 0.62);
-    const my = h * (w > h ? 0.18 : 0.21);
-    ctx.save();
-    ctx.fillStyle = 'rgba(248, 238, 200, 0.88)';
-    ctx.shadowColor = 'rgba(248, 224, 150, 0.35)';
-    ctx.shadowBlur = 18;
-    ctx.beginPath();
-    ctx.arc(mx, my, 16, 0.35 * Math.PI, 1.85 * Math.PI, false);
-    ctx.quadraticCurveTo(mx + 1, my - 2, mx + 16 * Math.cos(0.35 * Math.PI), my + 16 * Math.sin(0.35 * Math.PI));
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-
-    // Distant barangay skyline silhouettes
-    const baseY = h * 0.83;
-    ctx.fillStyle = '#06070c';
-    for (const b of this.buildings) {
-      const bx = b.x * w;
-      const bw = b.w * w + 2;
-      const bh = b.h * h * 0.55;
-      const by = baseY - bh;
-
-      ctx.fillRect(bx, by, bw, bh + (h - baseY));
-
-      if (b.roof === 'gable') {
-        ctx.beginPath();
-        ctx.moveTo(bx - 3, by + 2);
-        ctx.lineTo(bx + bw * 0.5, by - 20);
-        ctx.lineTo(bx + bw + 3, by + 2);
-        ctx.closePath();
-        ctx.fill();
-      } else if (b.roof === 'tank') {
-        ctx.fillRect(bx + bw * 0.55, by - 14, bw * 0.25, 14);
-      }
-
-      // Soft distant lit windows
-      ctx.fillStyle = 'rgba(255, 208, 130, 0.3)';
-      const cols = 3;
-      for (let i = 0; i < b.windows; i++) {
-        if ((i * 7 + b.windows) % 3 === 0) continue;
-        const col = i % cols;
-        const row = Math.floor(i / cols);
-        const wx = bx + 10 + col * ((bw - 20) / cols);
-        const wy = by + 16 + row * 22;
-        if (wy + 10 < baseY - 8) {
-          ctx.fillRect(wx, wy, 6, 8);
-        }
-      }
-      ctx.fillStyle = '#06070c';
-    }
-
-    // Restrained warm street string lights
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(0, h * 0.68);
-    ctx.quadraticCurveTo(w * 0.5, h * 0.74, w, h * 0.66);
-    ctx.stroke();
-
-    const bulbs = 12;
-    for (let i = 1; i < bulbs; i++) {
-      const t = i / bulbs;
-      const fx = t * w;
-      const fy = (1 - t) * (1 - t) * (h * 0.68) + 2 * (1 - t) * t * (h * 0.74) + t * t * (h * 0.66);
-      ctx.fillStyle = 'rgba(255, 214, 130, 0.55)';
+    // Understated crescent moon (moves naturally with sky yaw/pitch in AR modes)
+    let mx = w * (w > h ? 0.64 : 0.62) + yawShiftX * 0.55;
+    let my = h * (w > h ? 0.18 : 0.21) + pitchShiftY * 0.72;
+    if (my > -40 && my < horizonY - 24 && mx > -40 && mx < w + 40) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(248, 238, 200, 0.88)';
+      ctx.shadowColor = 'rgba(248, 224, 150, 0.35)';
+      ctx.shadowBlur = 18;
       ctx.beginPath();
-      ctx.arc(fx, fy + 2, 1.8, 0, Math.PI * 2);
+      ctx.arc(mx, my, 16, 0.35 * Math.PI, 1.85 * Math.PI, false);
+      ctx.quadraticCurveTo(mx + 1, my - 2, mx + 16 * Math.cos(0.35 * Math.PI), my + 16 * Math.sin(0.35 * Math.PI));
+      ctx.closePath();
       ctx.fill();
+      ctx.restore();
     }
-    ctx.restore();
 
-    // Subtle ground fade
-    const ground = ctx.createLinearGradient(0, baseY - 12, 0, h);
-    ground.addColorStop(0, 'rgba(6, 7, 12, 0.2)');
-    ground.addColorStop(0.5, 'rgba(7, 7, 11, 0.92)');
-    ground.addColorStop(1, '#040407');
-    ctx.fillStyle = ground;
-    ctx.fillRect(0, baseY - 12, w, h - baseY + 12);
+    // Distant barangay skyline silhouettes anchored to moving horizon
+    if (horizonY < h + 180) {
+      const baseY = horizonY;
+      ctx.fillStyle = '#06070c';
+      for (const b of this.buildings) {
+        const bx = ((b.x * w + yawShiftX * 0.9) % (w * 1.15) + (w * 1.15)) % (w * 1.15) - w * 0.075;
+        const bw = b.w * w + 2;
+        const bh = b.h * h * 0.55;
+        const by = baseY - bh;
+
+        ctx.fillRect(bx, by, bw, Math.max(bh + 24, h - by + 20));
+
+        if (b.roof === 'gable') {
+          ctx.beginPath();
+          ctx.moveTo(bx - 3, by + 2);
+          ctx.lineTo(bx + bw * 0.5, by - 20);
+          ctx.lineTo(bx + bw + 3, by + 2);
+          ctx.closePath();
+          ctx.fill();
+        } else if (b.roof === 'tank') {
+          ctx.fillRect(bx + bw * 0.55, by - 14, bw * 0.25, 14);
+        }
+
+        // Soft distant lit windows
+        ctx.fillStyle = 'rgba(255, 208, 130, 0.3)';
+        const cols = 3;
+        for (let i = 0; i < b.windows; i++) {
+          if ((i * 7 + b.windows) % 3 === 0) continue;
+          const col = i % cols;
+          const row = Math.floor(i / cols);
+          const wx = bx + 10 + col * ((bw - 20) / cols);
+          const wy = by + 16 + row * 22;
+          if (wy + 10 < baseY - 8 && wy < h) {
+            ctx.fillRect(wx, wy, 6, 8);
+          }
+        }
+        ctx.fillStyle = '#06070c';
+      }
+
+      // Restrained warm street string lights
+      ctx.save();
+      const sLeft = h * 0.68 + pitchShiftY;
+      const sMid = h * 0.74 + pitchShiftY;
+      const sRight = h * 0.66 + pitchShiftY;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, sLeft);
+      ctx.quadraticCurveTo(w * 0.5, sMid, w, sRight);
+      ctx.stroke();
+
+      const bulbs = 12;
+      for (let i = 1; i < bulbs; i++) {
+        const t = i / bulbs;
+        const fx = t * w;
+        const fy = (1 - t) * (1 - t) * sLeft + 2 * (1 - t) * t * sMid + t * t * sRight;
+        ctx.fillStyle = 'rgba(255, 214, 130, 0.55)';
+        ctx.beginPath();
+        ctx.arc(fx, fy + 2, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Subtle ground fade
+      if (baseY - 12 < h) {
+        const ground = ctx.createLinearGradient(0, baseY - 12, 0, h);
+        ground.addColorStop(0, 'rgba(6, 7, 12, 0.2)');
+        ground.addColorStop(0.5, 'rgba(7, 7, 11, 0.92)');
+        ground.addColorStop(1, '#040407');
+        ctx.fillStyle = ground;
+        ctx.fillRect(0, baseY - 12, w, Math.max(0, h - baseY + 12));
+      }
+    }
   }
 
   captureCompositePhoto(fxCanvas, options = {}) {

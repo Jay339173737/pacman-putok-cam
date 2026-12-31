@@ -39,6 +39,21 @@
       <strong id="buwaya-score" class="tabular">0</strong>
     </div>
 
+    <!-- Layer 5b: Minimal Sky AR Prompt & Calibration (PAPUTOK & BUWAYA AR only) -->
+    <div id="sky-prompt" class="sky-prompt" hidden>
+      <div class="sky-prompt-main">
+        <svg class="sky-arrow-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 19V5m0 0l-5.5 5.5M12 5l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="sky-prompt-text" id="sky-prompt-text">TILT YOUR PHONE TOWARD THE SKY</span>
+        <span class="sky-pitch tabular" id="sky-pitch">0°</span>
+      </div>
+      <div class="sky-prompt-actions">
+        <button type="button" class="sky-action-btn" id="btn-calibrate" title="Set current phone angle as neutral horizon">Calibrate</button>
+        <button type="button" class="sky-action-btn is-accent" id="btn-motion-perm" hidden title="Allow motion sensors so tilting aims fireworks into the sky">Enable Motion</button>
+      </div>
+    </div>
+
     <!-- Layer 6: Pacman Cam Overlay (default hero mode) -->
     <div id="pacman-overlay" class="pacman-overlay">
       <div class="pacman-vignette"></div>
