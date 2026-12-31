@@ -1098,7 +1098,7 @@ body {
 /* ============================================================
    Portrait Mobile Polish (narrow widths <= 460px)
    ============================================================ */
-@media (max-width: 460px) and (orientation: portrait) {
+@media (max-width: 540px) and (orientation: portrait) {
   .hud-top {
     gap: 4px;
     padding: calc(10px + var(--safe-top)) calc(10px + var(--safe-right)) 14px calc(10px + var(--safe-left));

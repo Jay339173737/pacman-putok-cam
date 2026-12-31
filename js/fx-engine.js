@@ -6,7 +6,7 @@
 // - Exact audio.currentTime * 1000 sync for PACMAN CAM & BOSSING UNLI RICE
 // - Orientation-safe coordinate rescaling on resize/rotation
 
-import { drawBuwaya, drawPesoBill, drawStampBadge, drawRubberDuck, drawRiceBowl } from './memes.js';
+import { drawBuwaya, drawPesoBill, drawStampBadge, drawRubberDuck, drawRiceBowl } from './memes.js?v=4';
 
 const TRAIL_LEN = 7;
 
@@ -1333,7 +1333,13 @@ export class FXEngine {
     if (!show) return;
 
     let elapsedMs = performance.now() - show.startedAt;
-    if (show.audioEl && !show.audioEl.paused && Number.isFinite(show.audioEl.currentTime)) {
+    if (
+      show.audioEl &&
+      !show.audioEl.paused &&
+      show.audioEl.readyState >= 2 &&
+      Number.isFinite(show.audioEl.currentTime) &&
+      show.audioEl.currentTime > 0.04
+    ) {
       elapsedMs = show.audioEl.currentTime * 1000;
     }
 

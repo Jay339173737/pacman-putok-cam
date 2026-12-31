@@ -8,6 +8,21 @@ export class AudioEngine {
     this.voiceEnabled = true;
     this.activeMemeAudio = null;
     this.activeMemeSlot = null;
+    this.preloaded = new Map();
+  }
+
+  preloadMemeAudio(slotId, memeManager) {
+    const slot = memeManager?.getSlot(slotId);
+    if (!slot?.audioUrl) return null;
+    const cached = this.preloaded.get(slotId);
+    if (cached && cached._srcUrl === slot.audioUrl) return cached;
+    const audio = new Audio(slot.audioUrl);
+    audio._srcUrl = slot.audioUrl;
+    audio.preload = 'auto';
+    audio.volume = 0.96;
+    try { audio.load(); } catch { /* ignore */ }
+    this.preloaded.set(slotId, audio);
+    return audio;
   }
 
   unlock() {
@@ -78,8 +93,12 @@ export class AudioEngine {
     const slot = memeManager?.getSlot(slotId);
     if (!slot?.audioUrl) return null;
 
-    const audio = new Audio(slot.audioUrl);
-    audio.preload = 'auto';
+    const audio = this.preloadMemeAudio(slotId, memeManager) || new Audio(slot.audioUrl);
+    try {
+      audio.currentTime = 0;
+    } catch {
+      // ignore if metadata not ready yet
+    }
     audio.volume = 0.96;
     this.activeMemeAudio = audio;
     this.activeMemeSlot = slotId;

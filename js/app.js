@@ -2,12 +2,26 @@
 // Minimal Android-style Camera shell + realistic object-pooled fireworks
 // Default hero mode: PACMAN CAM (front camera, audio.currentTime * 1000 synced fireworks)
 
-import { CameraEngine } from './camera.js';
-import { GyroTracker } from './gyro.js';
-import { MemeManager } from './memes.js';
-import { AudioEngine } from './audio.js';
-import { PAPUTOK_LIST, PACMAN_TIMELINE, getPaputokById } from './paputok.js';
-import { FXEngine } from './fx-engine.js';
+// Polyfill CanvasRenderingContext2D.prototype.roundRect for older Android / FB in-app WebViews
+if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+    const rad = Math.min(Array.isArray(r) ? r[0] : (r || 0), Math.abs(w) / 2, Math.abs(h) / 2);
+    this.moveTo(x + rad, y);
+    this.arcTo(x + w, y, x + w, y + h, rad);
+    this.arcTo(x + w, y + h, x, y + h, rad);
+    this.arcTo(x, y + h, x, y, rad);
+    this.arcTo(x, y, x + w, y, rad);
+    this.closePath();
+    return this;
+  };
+}
+
+import { CameraEngine } from './camera.js?v=4';
+import { GyroTracker } from './gyro.js?v=4';
+import { MemeManager } from './memes.js?v=4';
+import { AudioEngine } from './audio.js?v=4';
+import { PAPUTOK_LIST, PACMAN_TIMELINE, getPaputokById } from './paputok.js?v=4';
+import { FXEngine } from './fx-engine.js?v=4';
 
 const shell = document.getElementById('camera-shell');
 const videoEl = document.getElementById('camera-feed');
@@ -281,6 +295,9 @@ function startPacmanShow() {
   haptic(14);
   const audioEl = audio.playMemeAudio('pacman', memes);
   fx.startSyncedShow(PACMAN_TIMELINE, audioEl, { bypassGyro: true });
+  // Immediate opening visual feedback so tap never feels dead while mobile audio warms up
+  fx.spawnFountain(window.innerWidth * 0.8, window.innerHeight * 0.84, '#ffe066', 0.9);
+  fx.spawnArchetypeBurst(window.innerWidth * 0.5, window.innerHeight * 0.24, 'chrysanthemum', ['#ffd43b', '#fff6e5'], 0.82);
   pacmanBanner.classList.remove('is-popping');
   void pacmanBanner.offsetWidth;
   pacmanBanner.classList.add('is-popping');
@@ -366,10 +383,10 @@ fxCanvas.addEventListener('pointermove', (e) => {
   const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
   gyro.setPointerNormalized(nx, ny);
 
-  if (dragState.active && currentMode !== 'pacman') {
+  if (dragState.active && currentMode !== 'pacman' && !gyro.hasSensorData) {
     const dx = e.clientX - dragState.lastX;
     const dy = e.clientY - dragState.lastY;
-    if (Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY) > 10) {
+    if (Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY) > 24) {
       dragState.moved = true;
     }
     if (dragState.moved) {
@@ -418,6 +435,8 @@ const finishPointer = (e) => {
 
 fxCanvas.addEventListener('pointerup', finishPointer);
 fxCanvas.addEventListener('pointercancel', () => { dragState.active = false; });
+fxCanvas.addEventListener('pointerleave', () => { dragState.active = false; });
+window.addEventListener('pointerup', () => { dragState.active = false; });
 
 btnCalibrate.addEventListener('click', () => {
   haptic(10);
@@ -605,11 +624,15 @@ function loop(ts) {
   }
   const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
   lastTs = ts;
-  const viewAngles = currentMode === 'pacman' ? null : gyro.getViewAngles();
-  camera.drawNightFallback(dt, fx.getAmbientLight(), viewAngles);
-  fx.update(dt);
-  fx.render();
-  if (currentMode !== 'pacman') updateSkyPromptUI();
+  try {
+    const viewAngles = currentMode === 'pacman' ? null : gyro.getViewAngles();
+    camera.drawNightFallback(dt, fx.getAmbientLight(), viewAngles);
+    fx.update(dt);
+    fx.render();
+    if (currentMode !== 'pacman') updateSkyPromptUI();
+  } catch (err) {
+    console.warn('Frame render recovered:', err);
+  }
   rafId = requestAnimationFrame(loop);
 }
 
@@ -635,6 +658,8 @@ memes.onChange(() => {
 renderPaputokPicker();
 memes.loadManifest().then(() => {
   syncPacmanOverlayAssets();
+  audio.preloadMemeAudio('pacman', memes);
+  audio.preloadMemeAudio('meme1', memes);
 });
 
 camera.start('user').then((ok) => {
