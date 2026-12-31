@@ -1,8 +1,12 @@
 // AudioEngine: Procedural Web Audio SFX + Synchronized Meme MP3 Player + Speech Fallback
+// Routes ALL audio (SFX + meme MP3s) through a shared masterGain -> speakers + MediaStreamDestination
+// so recorded videos capture Manny's voice AND firework booms cleanly!
 
 export class AudioEngine {
   constructor() {
     this.ctx = null;
+    this.masterGain = null;
+    this.recordDest = null;
     this.noiseBuffer = null;
     this.muted = false;
     this.voiceEnabled = true;
@@ -11,31 +15,35 @@ export class AudioEngine {
     this.preloaded = new Map();
   }
 
-  preloadMemeAudio(slotId, memeManager) {
-    const slot = memeManager?.getSlot(slotId);
-    if (!slot?.audioUrl) return null;
-    const cached = this.preloaded.get(slotId);
-    if (cached && cached._srcUrl === slot.audioUrl) return cached;
-    const audio = new Audio(slot.audioUrl);
-    audio._srcUrl = slot.audioUrl;
-    audio.preload = 'auto';
-    audio.volume = 0.96;
-    try { audio.load(); } catch { /* ignore */ }
-    this.preloaded.set(slotId, audio);
-    return audio;
-  }
-
   unlock() {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = 1;
+      this.masterGain.connect(this.ctx.destination);
+      try {
+        this.recordDest = this.ctx.createMediaStreamDestination();
+        this.masterGain.connect(this.recordDest);
+      } catch {
+        this.recordDest = null;
+      }
       this._buildNoiseBuffer();
     }
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
     return this.ctx;
+  }
+
+  _out() {
+    return this.masterGain || this.ctx?.destination;
+  }
+
+  getRecordAudioTracks() {
+    this.unlock();
+    return this.recordDest?.stream?.getAudioTracks?.() || [];
   }
 
   _buildNoiseBuffer() {
@@ -49,8 +57,39 @@ export class AudioEngine {
     this.noiseBuffer = buffer;
   }
 
+  preloadMemeAudio(slotId, memeManager) {
+    const slot = memeManager?.getSlot(slotId);
+    if (!slot?.audioUrl) return null;
+    const cached = this.preloaded.get(slotId);
+    if (cached && cached._srcUrl === slot.audioUrl) return cached;
+    const audio = new Audio(slot.audioUrl);
+    audio.crossOrigin = 'anonymous';
+    audio._srcUrl = slot.audioUrl;
+    audio.preload = 'auto';
+    audio.volume = 0.96;
+    try { audio.load(); } catch { /* ignore */ }
+    this.preloaded.set(slotId, audio);
+    return audio;
+  }
+
+  _connectElementToBus(audio) {
+    if (!audio || audio._mediaNodeConnected) return;
+    const ctx = this.unlock();
+    if (!ctx || !this.masterGain) return;
+    try {
+      const src = ctx.createMediaElementSource(audio);
+      src.connect(this.masterGain);
+      audio._mediaNodeConnected = true;
+    } catch {
+      // Fallback: element still plays directly to speakers
+    }
+  }
+
   setMuted(muted) {
     this.muted = muted;
+    if (this.masterGain) {
+      this.masterGain.gain.value = muted ? 0 : 1;
+    }
     if (muted) {
       this.stopMemeAudio();
       this.stopSpeech();
@@ -94,6 +133,9 @@ export class AudioEngine {
     if (!slot?.audioUrl) return null;
 
     const audio = this.preloadMemeAudio(slotId, memeManager) || new Audio(slot.audioUrl);
+    if (!audio.crossOrigin) audio.crossOrigin = 'anonymous';
+    this._connectElementToBus(audio);
+
     try {
       audio.currentTime = 0;
     } catch {
@@ -112,7 +154,6 @@ export class AudioEngine {
 
   speakMemeLine(text, slotId, memeManager) {
     if (this.muted || !this.voiceEnabled) return;
-    // If slot has a real MP3 clip, don't talk over it
     const slot = memeManager?.getSlot(slotId);
     if (slot?.audioUrl) return;
     if (!('speechSynthesis' in window)) return;
@@ -129,7 +170,7 @@ export class AudioEngine {
     }
   }
 
-  // ---- Procedural Web Audio SFX ----
+  // ---- Procedural Web Audio SFX (routed through masterGain + recordDest) ----
 
   playFuseSizzle(duration = 0.9) {
     if (this.muted) return;
@@ -155,7 +196,7 @@ export class AudioEngine {
 
     src.connect(filter);
     filter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this._out());
     src.start(now);
     src.stop(now + duration + 0.04);
   }
@@ -178,7 +219,7 @@ export class AudioEngine {
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this._out());
     osc.start(now);
     osc.stop(now + duration + 0.03);
   }
@@ -191,7 +232,6 @@ export class AudioEngine {
     const now = ctx.currentTime;
     const vol = Math.min(1, Math.max(0.25, intensity));
 
-    // Sub-bass punch
     const osc = ctx.createOscillator();
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(145 * vol, now);
@@ -201,11 +241,10 @@ export class AudioEngine {
     subGain.gain.setValueAtTime(0.45 * vol, now);
     subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
     osc.connect(subGain);
-    subGain.connect(ctx.destination);
+    subGain.connect(this._out());
     osc.start(now);
     osc.stop(now + 0.46);
 
-    // Filtered noise crack + echo tail
     const noise = ctx.createBufferSource();
     noise.buffer = this.noiseBuffer;
 
@@ -220,7 +259,7 @@ export class AudioEngine {
 
     noise.connect(filter);
     filter.connect(nGain);
-    nGain.connect(ctx.destination);
+    nGain.connect(this._out());
     noise.start(now);
     noise.stop(now + 0.78);
   }
@@ -243,7 +282,7 @@ export class AudioEngine {
       g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
       src.connect(bp);
       bp.connect(g);
-      g.connect(ctx.destination);
+      g.connect(this._out());
       src.start(t);
       src.stop(t + 0.08);
     }
@@ -264,7 +303,7 @@ export class AudioEngine {
     g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
     src.connect(lp);
     lp.connect(g);
-    g.connect(ctx.destination);
+    g.connect(this._out());
     src.start(now);
     src.stop(now + 0.18);
   }
@@ -288,7 +327,7 @@ export class AudioEngine {
     g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
     osc.connect(bp);
     bp.connect(g);
-    g.connect(ctx.destination);
+    g.connect(this._out());
     osc.start(now);
     osc.stop(now + 0.18);
   }
@@ -309,7 +348,7 @@ export class AudioEngine {
       g.gain.linearRampToValueAtTime(0.13, t + 0.01);
       g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
       osc.connect(g);
-      g.connect(ctx.destination);
+      g.connect(this._out());
       osc.start(t);
       osc.stop(t + 0.35);
     });
@@ -330,7 +369,7 @@ export class AudioEngine {
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
     src.connect(hp);
     hp.connect(g);
-    g.connect(ctx.destination);
+    g.connect(this._out());
     src.start(t);
     src.stop(t + 0.05);
   }
@@ -350,7 +389,7 @@ export class AudioEngine {
     g.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
     src.connect(hp);
     hp.connect(g);
-    g.connect(ctx.destination);
+    g.connect(this._out());
     src.start(now);
     src.stop(now + 0.06);
   }

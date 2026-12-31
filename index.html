@@ -10,7 +10,7 @@
   <meta property="og:title" content="PACMAN PUTOK CAM 2027 — Happy New Year Everyone!" />
   <meta property="og:description" content="Open your front cam, hit the shutter, and fire Manny's iconic Happy New Year fireworks — zero missing fingers." />
   <meta property="og:type" content="website" />
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=5" />
 </head>
 <body>
   <main class="camera-shell" id="camera-shell" data-mode="pacman">
@@ -80,6 +80,13 @@
       </div>
     </div>
 
+    <!-- Layer 6b: Active Recording Timer Pill -->
+    <div id="rec-badge" class="rec-badge" role="status" aria-live="polite" hidden>
+      <span class="rec-dot" aria-hidden="true"></span>
+      <span>REC</span>
+      <span id="rec-time" class="tabular">00:00</span>
+    </div>
+
     <!-- Layer 7: Subtle transient status toast -->
     <div id="status-toast" class="status-toast" role="status" aria-live="polite" hidden></div>
 
@@ -140,6 +147,23 @@
           </svg>
           <svg class="ui-svg icon-filled" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M13 3L5.5 13h6L10.5 21 18.5 10.5h-6L13 3z" fill="currentColor" stroke="currentColor" stroke-width="0.6" stroke-linejoin="round"/>
+          </svg>
+        </button>
+
+        <button type="button" class="icon-btn" id="btn-record" aria-pressed="false" aria-label="Record video" title="Record Camera + Fireworks Video (R)">
+          <svg class="ui-svg icon-rec-idle" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <circle cx="12" cy="12" r="3.8" fill="#ff453a"/>
+          </svg>
+          <svg class="ui-svg icon-rec-active" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <rect x="8.8" y="8.8" width="6.4" height="6.4" rx="1.4" fill="currentColor"/>
+          </svg>
+        </button>
+
+        <button type="button" class="icon-btn" id="btn-play-video" hidden aria-label="Play recorded video" title="Play Recorded Video">
+          <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <polygon points="8,5.5 19,12 8,18.5" fill="currentColor"/>
           </svg>
         </button>
 
@@ -250,8 +274,32 @@
         </div>
       </div>
     </div>
+    <!-- In-App Recorded Video Player Modal -->
+    <div id="video-modal" class="meme-modal" role="dialog" aria-modal="true" aria-labelledby="video-modal-title" hidden>
+      <div class="meme-modal-backdrop" id="video-modal-backdrop"></div>
+      <div class="meme-modal-sheet video-modal-sheet">
+        <div class="meme-modal-header">
+          <div>
+            <h2 id="video-modal-title">Recorded Video</h2>
+            <p class="meme-modal-sub" id="video-modal-meta">Ready to play &amp; download</p>
+          </div>
+          <button type="button" class="modal-close-btn" id="btn-video-close" aria-label="Close video player">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+        <div class="video-player-wrap">
+          <video id="recorded-video-player" class="recorded-video-player" controls autoplay playsinline loop></video>
+        </div>
+        <div class="video-modal-actions">
+          <button type="button" class="chip-btn chip-test" id="btn-video-replay">Replay</button>
+          <a class="chip-btn has-file video-download-link" id="btn-video-download" download="pacman-putok-cam-2027.webm">Download Video</a>
+        </div>
+      </div>
+    </div>
   </main>
 
-  <script type="module" src="js/app.js?v=4"></script>
+  <script type="module" src="js/app.js?v=5"></script>
 </body>
 </html>

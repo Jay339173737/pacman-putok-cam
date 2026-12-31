@@ -6,15 +6,15 @@
 // - Exact audio.currentTime * 1000 sync for PACMAN CAM & BOSSING UNLI RICE
 // - Orientation-safe coordinate rescaling on resize/rotation
 
-import { drawBuwaya, drawPesoBill, drawStampBadge, drawRubberDuck, drawRiceBowl } from './memes.js?v=4';
+import { drawBuwaya, drawPesoBill, drawStampBadge, drawRubberDuck, drawRiceBowl } from './memes.js?v=5';
 
 const TRAIL_LEN = 7;
 
-const MAX_SPARKS = 960;
-const MAX_SHELLS = 36;
-const MAX_GLOWS = 52;
-const MAX_SMOKE = 72;
-const MAX_PROPS = 110;
+const MAX_SPARKS = 1400;
+const MAX_SHELLS = 44;
+const MAX_GLOWS = 72;
+const MAX_SMOKE = 96;
+const MAX_PROPS = 120;
 
 // Pyrotechnic color palette with RGB tuples for smooth lighting & cooling ramps
 const PYRO_RGB = {
@@ -769,15 +769,15 @@ export class FXEngine {
 
   // Unified realistic burst dispatcher supporting distinct pyrotechnic personalities
   spawnArchetypeBurst(x, y, archetype = 'chrysanthemum', colors = ['#ffd43b', '#ffffff'], power = 1.0) {
-    const scale = Math.min(1.35, Math.max(0.55, Math.min(this.width, this.height) / 560));
+    const scale = Math.min(1.65, Math.max(0.68, Math.min(this.width, this.height) / 480));
     const p = power * scale;
     const primary = colors[0] || '#ffd43b';
     const secondary = colors[1] || '#fff6e5';
     const tertiary = colors[2] || secondary;
 
     // Incandescent core flash + wide atmospheric bloom halo
-    this._spawnGlow(x, y, 72 * p, '#fff6e5', 0.14, 1.0);
-    this._spawnGlow(x, y, 220 * p, primary, 0.44, 0.85);
+    this._spawnGlow(x, y, 92 * p, '#fff6e5', 0.16, 1.05);
+    this._spawnGlow(x, y, 270 * p, primary, 0.5, 0.9);
 
     if (archetype === 'willow') {
       // Golden weeping willow: long graceful arcs with heavy drag & glittering trails
@@ -932,8 +932,8 @@ export class FXEngine {
 
   // Realistic Backyard Gerb Fountain (intense white-hot cone + rising ember shower + base flare)
   spawnFountain(x, y, color = '#ffe066', power = 1.0) {
-    const count = Math.round(24 * power);
-    const p = Math.min(1.25, Math.max(0.65, Math.min(this.width, this.height) / 560)) * power;
+    const count = Math.round(30 * Math.min(1.6, power));
+    const p = Math.min(1.55, Math.max(0.75, Math.min(this.width, this.height) / 480)) * power;
 
     this._spawnGlow(x, y - 10, 88 * p, '#fff6e5', 0.16, 0.72);
     this._spawnGlow(x, y - 38, 120 * p, color, 0.24, 0.48);

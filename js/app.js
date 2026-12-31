@@ -16,12 +16,12 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   };
 }
 
-import { CameraEngine } from './camera.js?v=4';
-import { GyroTracker } from './gyro.js?v=4';
-import { MemeManager } from './memes.js?v=4';
-import { AudioEngine } from './audio.js?v=4';
-import { PAPUTOK_LIST, PACMAN_TIMELINE, getPaputokById } from './paputok.js?v=4';
-import { FXEngine } from './fx-engine.js?v=4';
+import { CameraEngine } from './camera.js?v=5';
+import { GyroTracker } from './gyro.js?v=5';
+import { MemeManager } from './memes.js?v=5';
+import { AudioEngine } from './audio.js?v=5';
+import { PAPUTOK_LIST, PACMAN_TIMELINE, getPaputokById } from './paputok.js?v=5';
+import { FXEngine } from './fx-engine.js?v=5';
 
 const shell = document.getElementById('camera-shell');
 const videoEl = document.getElementById('camera-feed');
@@ -59,12 +59,24 @@ const btnAudio = document.getElementById('btn-audio');
 const audioIcon = document.getElementById('audio-icon');
 const btnFlash = document.getElementById('btn-flash');
 const btnMemes = document.getElementById('btn-memes');
+const btnRecord = document.getElementById('btn-record');
+const btnPlayVideo = document.getElementById('btn-play-video');
+const recBadge = document.getElementById('rec-badge');
+const recTimeEl = document.getElementById('rec-time');
 const btnCameraToggle = document.getElementById('btn-camera-toggle');
 
 const memeModal = document.getElementById('meme-modal');
 const memeModalBackdrop = document.getElementById('meme-modal-backdrop');
 const btnMemeClose = document.getElementById('btn-meme-close');
 const memeSlotList = document.getElementById('meme-slot-list');
+
+const videoModal = document.getElementById('video-modal');
+const videoModalBackdrop = document.getElementById('video-modal-backdrop');
+const btnVideoClose = document.getElementById('btn-video-close');
+const videoPlayer = document.getElementById('recorded-video-player');
+const videoMetaEl = document.getElementById('video-modal-meta');
+const btnVideoReplay = document.getElementById('btn-video-replay');
+const btnVideoDownload = document.getElementById('btn-video-download');
 
 // Core Engines
 const camera = new CameraEngine(videoEl, bgCanvas);
@@ -91,6 +103,9 @@ let toastTimer = null;
 let rafId = null;
 let lastTs = performance.now();
 let lastPitchText = '';
+let recTimerInterval = null;
+let recStartMs = 0;
+let lastVideo = null;
 
 // Pointer drag-to-look state (smooth desktop / non-gyro sky tilting!)
 let dragState = {
@@ -295,12 +310,103 @@ function startPacmanShow() {
   haptic(14);
   const audioEl = audio.playMemeAudio('pacman', memes);
   fx.startSyncedShow(PACMAN_TIMELINE, audioEl, { bypassGyro: true });
-  // Immediate opening visual feedback so tap never feels dead while mobile audio warms up
-  fx.spawnFountain(window.innerWidth * 0.8, window.innerHeight * 0.84, '#ffe066', 0.9);
-  fx.spawnArchetypeBurst(window.innerWidth * 0.5, window.innerHeight * 0.24, 'chrysanthemum', ['#ffd43b', '#fff6e5'], 0.82);
+  // Immediate BIG opening visual bursts framing the subject
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  fx.spawnFountain(w * 0.8, h * 0.86, '#ffe066', 1.48);
+  fx.spawnFountain(w * 0.2, h * 0.86, '#fff3c4', 1.42);
+  fx.spawnArchetypeBurst(w * 0.5, h * 0.2, 'salute', ['#ffd43b', '#fff6e5', '#ff3b30'], 1.45);
+  fx.spawnArchetypeBurst(w * 0.22, h * 0.26, 'willow', ['#ffd43b', '#ff9d1a'], 1.25);
+  fx.spawnArchetypeBurst(w * 0.78, h * 0.26, 'willow', ['#ffd43b', '#ff3b30'], 1.25);
   pacmanBanner.classList.remove('is-popping');
   void pacmanBanner.offsetWidth;
   pacmanBanner.classList.add('is-popping');
+}
+
+function formatRecTime(ms) {
+  const totalSec = Math.floor(ms / 1000);
+  const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
+  const s = String(totalSec % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+function openVideoModal() {
+  if (!lastVideo) return;
+  audio.stopMemeAudio();
+  audio.stopSpeech();
+  videoPlayer.src = lastVideo.url;
+  const secs = Math.max(0.1, lastVideo.durationMs / 1000).toFixed(1);
+  const kb = Math.max(1, Math.round(lastVideo.blob.size / 1024));
+  videoMetaEl.textContent = `${secs}s · ${kb} KB · ${lastVideo.ext.toUpperCase()}`;
+  btnVideoDownload.href = lastVideo.url;
+  btnVideoDownload.download = `pacman-putok-cam-${currentMode}-2027.${lastVideo.ext}`;
+  videoModal.hidden = false;
+  btnVideoClose.focus();
+  videoPlayer.play().catch(() => {});
+}
+
+function closeVideoModal() {
+  if (videoModal.hidden) return;
+  try { videoPlayer.pause(); } catch { /* ignore */ }
+  videoModal.hidden = true;
+  (btnPlayVideo.hidden ? btnRecord : btnPlayVideo).focus();
+}
+
+async function toggleRecording() {
+  audio.unlock();
+  haptic(14);
+  if (camera.isRecording()) {
+    clearInterval(recTimerInterval);
+    recTimerInterval = null;
+    recBadge.hidden = true;
+    btnRecord.classList.remove('is-recording');
+    btnRecord.setAttribute('aria-pressed', 'false');
+    btnRecord.setAttribute('aria-label', 'Record video');
+
+    const result = await camera.stopVideoRecording();
+    if (result && result.blob.size > 0) {
+      if (lastVideo?.url) URL.revokeObjectURL(lastVideo.url);
+      lastVideo = result;
+      btnPlayVideo.hidden = false;
+      openVideoModal();
+    } else {
+      showToast('Recording stopped (empty clip)', 1800);
+    }
+    return;
+  }
+
+  const audioTracks = audio.getRecordAudioTracks();
+  const res = camera.startVideoRecording(
+    fxCanvas,
+    () => ({
+      mode: currentMode,
+      pacmanHeadline: memes.getSlot('pacman')?.text || 'HAPPY NEW YEAR EVERYONE!',
+      pacmanImg: memes.getImage('pacman'),
+    }),
+    audioTracks,
+  );
+
+  if (!res.ok) {
+    showToast('Video recording unsupported in this browser', 2200);
+    return;
+  }
+
+  recStartMs = performance.now();
+  recTimeEl.textContent = '00:00';
+  recBadge.hidden = false;
+  btnRecord.classList.add('is-recording');
+  btnRecord.setAttribute('aria-pressed', 'true');
+  btnRecord.setAttribute('aria-label', 'Stop recording');
+  clearInterval(recTimerInterval);
+  recTimerInterval = setInterval(() => {
+    recTimeEl.textContent = formatRecTime(performance.now() - recStartMs);
+  }, 250);
+
+  // Auto-fire Manny's synced bigger fireworks on Record inside PACMAN CAM!
+  if (currentMode === 'pacman' && !fx.isSyncedShowPlaying()) {
+    startPacmanShow();
+  }
+  showToast('Recording video… tap stop to play', 1800);
 }
 
 async function setMode(nextMode) {
@@ -546,19 +652,32 @@ btnCameraToggle.addEventListener('click', async () => {
   showToast(live ? 'Live camera on' : 'Night Street mode', 1400);
 });
 
+btnRecord.addEventListener('click', toggleRecording);
+btnPlayVideo.addEventListener('click', openVideoModal);
+btnVideoClose.addEventListener('click', closeVideoModal);
+videoModalBackdrop.addEventListener('click', closeVideoModal);
+btnVideoReplay.addEventListener('click', () => {
+  try {
+    videoPlayer.currentTime = 0;
+    videoPlayer.play().catch(() => {});
+  } catch { /* ignore */ }
+});
+
 btnMemes.addEventListener('click', openMemeModal);
 btnMemeClose.addEventListener('click', closeMemeModal);
 memeModalBackdrop.addEventListener('click', closeMemeModal);
 
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !memeModal.hidden) {
-    closeMemeModal();
-    return;
+  if (e.key === 'Escape') {
+    if (!videoModal.hidden) { closeVideoModal(); return; }
+    if (!memeModal.hidden) { closeMemeModal(); return; }
   }
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
   if (e.code === 'Space') {
     e.preventDefault();
     handleShutter();
+  } else if (e.key.toLowerCase() === 'r') {
+    toggleRecording();
   } else if (e.key === 'ArrowUp' && currentMode !== 'pacman') {
     e.preventDefault();
     gyro.adjustManualLook(0, 6);

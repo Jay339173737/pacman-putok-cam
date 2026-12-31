@@ -296,17 +296,8 @@ export class CameraEngine {
     }
   }
 
-  captureCompositePhoto(fxCanvas, options = {}) {
+  drawCompositeFrame(ctx, width, height, fxCanvas, options = {}) {
     const { mode = 'paputok', pacmanHeadline = 'HAPPY NEW YEAR EVERYONE!', pacmanImg = null } = options;
-    const width = Math.max(1, fxCanvas.clientWidth || 720);
-    const height = Math.max(1, fxCanvas.clientHeight || 1280);
-    const scale = Math.min(2, window.devicePixelRatio || 1);
-
-    const out = document.createElement('canvas');
-    out.width = Math.floor(width * scale);
-    out.height = Math.floor(height * scale);
-    const ctx = out.getContext('2d');
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
 
     // 1. Background (live video cover-crop or night backdrop)
     if (this.isLive && this.video.videoWidth > 0 && this.video.videoHeight > 0) {
@@ -386,16 +377,148 @@ export class CameraEngine {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillText('PAPUTOK CAM • 10/10 DALIRI', 24, height - 20);
+  }
+
+  captureCompositePhoto(fxCanvas, options = {}) {
+    const width = Math.max(1, fxCanvas.clientWidth || 720);
+    const height = Math.max(1, fxCanvas.clientHeight || 1280);
+    const scale = Math.min(2, window.devicePixelRatio || 1);
+
+    const out = document.createElement('canvas');
+    out.width = Math.floor(width * scale);
+    out.height = Math.floor(height * scale);
+    const ctx = out.getContext('2d');
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+
+    this.drawCompositeFrame(ctx, width, height, fxCanvas, options);
 
     const dataUrl = out.toDataURL('image/png');
     const a = document.createElement('a');
     a.href = dataUrl;
-    a.download = `paputok-cam-${mode}-2027.png`;
+    a.download = `paputok-cam-${options.mode || 'paputok'}-2027.png`;
     document.body.appendChild(a);
     a.click();
     a.remove();
 
     return dataUrl;
+  }
+
+  isRecording() {
+    return Boolean(this._recorder && this._recorder.state === 'recording');
+  }
+
+  startVideoRecording(fxCanvas, getOverlayOptions, audioTracks = []) {
+    if (this.isRecording()) return { ok: false, reason: 'already_recording' };
+    if (typeof MediaRecorder === 'undefined') {
+      return { ok: false, reason: 'unsupported' };
+    }
+
+    const srcW = Math.max(1, fxCanvas.clientWidth || 720);
+    const srcH = Math.max(1, fxCanvas.clientHeight || 1280);
+    const maxEdge = 1280;
+    const ratio = Math.min(1, maxEdge / Math.max(srcW, srcH));
+    const recW = Math.max(2, Math.floor((srcW * ratio) / 2) * 2);
+    const recH = Math.max(2, Math.floor((srcH * ratio) / 2) * 2);
+
+    const recCanvas = document.createElement('canvas');
+    recCanvas.width = recW;
+    recCanvas.height = recH;
+    const recCtx = recCanvas.getContext('2d');
+
+    if (typeof recCanvas.captureStream !== 'function') {
+      return { ok: false, reason: 'unsupported' };
+    }
+
+    const drawTick = () => {
+      try {
+        recCtx.clearRect(0, 0, recW, recH);
+        this.drawCompositeFrame(recCtx, recW, recH, fxCanvas, getOverlayOptions());
+      } catch {
+        // ignore transient frame error
+      }
+    };
+    drawTick();
+
+    const stream = recCanvas.captureStream(30);
+    for (const track of audioTracks) {
+      if (track && track.readyState === 'live') {
+        stream.addTrack(track);
+      }
+    }
+
+    const candidates = [
+      'video/mp4;codecs=avc1,mp4a.40.2',
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/webm',
+    ];
+    let mimeType = '';
+    for (const m of candidates) {
+      try {
+        if (MediaRecorder.isTypeSupported(m)) { mimeType = m; break; }
+      } catch { /* ignore */ }
+    }
+
+    let recorder;
+    try {
+      recorder = mimeType
+        ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 3_500_000 })
+        : new MediaRecorder(stream);
+    } catch {
+      recorder = new MediaRecorder(stream);
+    }
+
+    const chunks = [];
+    const startedAt = performance.now();
+    this._recChunks = chunks;
+    this._recMime = recorder.mimeType || mimeType || 'video/webm';
+    this._recTimer = setInterval(drawTick, 1000 / 30);
+    this._recStream = stream;
+    this._recStartedAt = startedAt;
+    this._recorder = recorder;
+
+    recorder.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+    };
+
+    recorder.start(150);
+    return { ok: true, mimeType: this._recMime };
+  }
+
+  stopVideoRecording() {
+    return new Promise((resolve) => {
+      const recorder = this._recorder;
+      if (!recorder || recorder.state === 'inactive') {
+        resolve(null);
+        return;
+      }
+      clearInterval(this._recTimer);
+      this._recTimer = null;
+
+      recorder.onstop = () => {
+        const mimeType = this._recMime || 'video/webm';
+        const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+        const blob = new Blob(this._recChunks || [], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const durationMs = performance.now() - (this._recStartedAt || performance.now());
+
+        if (this._recStream) {
+          for (const t of this._recStream.getVideoTracks()) {
+            try { t.stop(); } catch { /* ignore */ }
+          }
+          this._recStream = null;
+        }
+        this._recorder = null;
+        this._recChunks = [];
+        resolve({ blob, url, mimeType, ext, durationMs });
+      };
+
+      try {
+        recorder.stop();
+      } catch {
+        resolve(null);
+      }
+    });
   }
 
   _roundRect(ctx, x, y, w, h, r) {

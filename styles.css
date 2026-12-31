@@ -597,6 +597,95 @@ body {
   display: block;
 }
 
+/* Video Record button states */
+.icon-btn .icon-rec-active {
+  display: none;
+}
+
+.icon-btn.is-recording {
+  color: #ff453a;
+  border-color: rgba(255, 69, 58, 0.72);
+  background: rgba(255, 69, 58, 0.18);
+}
+
+.icon-btn.is-recording .icon-rec-idle {
+  display: none;
+}
+
+.icon-btn.is-recording .icon-rec-active {
+  display: block;
+}
+
+.icon-btn[hidden] {
+  display: none;
+}
+
+/* Active recording timer pill */
+.rec-badge {
+  position: absolute;
+  top: calc(60px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: var(--radius-pill);
+  background: rgba(217, 38, 38, 0.92);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  pointer-events: none;
+}
+
+.rec-badge[hidden] {
+  display: none;
+}
+
+.rec-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff;
+  animation: live-breathe 1s ease-in-out infinite;
+}
+
+/* In-app video player sheet */
+.video-modal-sheet {
+  width: min(100%, 600px);
+}
+
+.video-player-wrap {
+  padding: 12px 16px;
+  display: flex;
+  justify-content: center;
+  background: #07070b;
+}
+
+.recorded-video-player {
+  width: 100%;
+  max-height: 58dvh;
+  border-radius: var(--radius-md);
+  background: #000;
+  outline: none;
+}
+
+.video-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px calc(16px + var(--safe-bottom));
+  border-top: 1px solid var(--hairline);
+}
+
+.video-download-link {
+  text-decoration: none;
+}
+
 .btn-tag {
   margin-left: 4px;
   font-size: 10px;
@@ -1303,6 +1392,11 @@ body {
 
   .camera-shell[data-mode="buwaya"] .status-toast {
     top: calc(92px + var(--safe-top));
+  }
+
+  .rec-badge {
+    top: calc(14px + var(--safe-top));
+    left: calc(50% - 46px);
   }
 
   .status-toast {
