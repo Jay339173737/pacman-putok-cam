@@ -16,12 +16,12 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   };
 }
 
-import { CameraEngine } from './camera.js?v=7';
-import { GyroTracker } from './gyro.js?v=7';
-import { MemeManager } from './memes.js?v=7';
-import { AudioEngine } from './audio.js?v=7';
-import { PAPUTOK_LIST, PACMAN_TIMELINE, getPaputokById } from './paputok.js?v=7';
-import { FXEngine } from './fx-engine.js?v=7';
+import { CameraEngine } from './camera.js?v=8';
+import { GyroTracker } from './gyro.js?v=8';
+import { MemeManager } from './memes.js?v=8';
+import { AudioEngine } from './audio.js?v=8';
+import { PAPUTOK_LIST, PACMAN_TIMELINE, getPaputokById } from './paputok.js?v=8';
+import { FXEngine } from './fx-engine.js?v=8';
 
 const shell = document.getElementById('camera-shell');
 const videoEl = document.getElementById('camera-feed');
@@ -60,6 +60,7 @@ const audioIcon = document.getElementById('audio-icon');
 const btnFlash = document.getElementById('btn-flash');
 const btnMemes = document.getElementById('btn-memes');
 const btnRecord = document.getElementById('btn-record');
+const recBtnLabel = document.getElementById('rec-btn-label');
 const btnPlayVideo = document.getElementById('btn-play-video');
 const recBadge = document.getElementById('rec-badge');
 const recTimeEl = document.getElementById('rec-time');
@@ -194,6 +195,7 @@ function renderPaputokPicker() {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'paputok-card' + (isSelected ? ' is-selected' : '');
+    btn.style.setProperty('--chip-accent', p.color);
     btn.setAttribute('role', 'option');
     btn.setAttribute('aria-selected', String(isSelected));
     btn.title = isSelected ? `Click to fire ${p.name}` : `Click to select ${p.name}`;
@@ -382,6 +384,7 @@ async function toggleRecording() {
     btnRecord.classList.remove('is-recording');
     btnRecord.setAttribute('aria-pressed', 'false');
     btnRecord.setAttribute('aria-label', 'Record video');
+    if (recBtnLabel) recBtnLabel.textContent = 'VIDEO';
 
     const result = await camera.stopVideoRecording();
     if (result && result.blob.size > 0) {
@@ -417,6 +420,7 @@ async function toggleRecording() {
   btnRecord.classList.add('is-recording');
   btnRecord.setAttribute('aria-pressed', 'true');
   btnRecord.setAttribute('aria-label', 'Stop recording');
+  if (recBtnLabel) recBtnLabel.textContent = 'STOP';
   clearInterval(recTimerInterval);
   recTimerInterval = setInterval(() => {
     recTimeEl.textContent = formatRecTime(performance.now() - recStartMs);

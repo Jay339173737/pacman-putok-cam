@@ -10,7 +10,7 @@
   <meta property="og:title" content="PACMAN PUTOK CAM 2027 — Happy New Year Everyone!" />
   <meta property="og:description" content="Open your front cam, hit the shutter, and fire Manny's iconic Happy New Year fireworks — zero missing fingers." />
   <meta property="og:type" content="website" />
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body>
   <main class="camera-shell" id="camera-shell" data-mode="pacman">
@@ -86,6 +86,14 @@
       <span>REC</span>
       <span id="rec-time" class="tabular">00:00</span>
     </div>
+
+    <!-- Layer 6b2: Prominent Play Recorded Video Button (shown after recording) -->
+    <button type="button" class="play-pill-btn" id="btn-play-video" hidden aria-label="Play recorded video" title="Play Recorded Video">
+      <svg class="pill-svg" viewBox="0 0 24 24" aria-hidden="true">
+        <polygon points="7,4.5 19.5,12 7,19.5" fill="currentColor"/>
+      </svg>
+      <span>PLAY VIDEO</span>
+    </button>
 
     <!-- Layer 6c: Clear "Open Camera" CTA (shown whenever live camera is inactive) -->
     <div id="camera-cta" class="camera-cta" hidden>
@@ -165,23 +173,6 @@
           </svg>
         </button>
 
-        <button type="button" class="icon-btn" id="btn-record" aria-pressed="false" aria-label="Record video" title="Record Camera + Fireworks Video (R)">
-          <svg class="ui-svg icon-rec-idle" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
-            <circle cx="12" cy="12" r="3.8" fill="#ff453a"/>
-          </svg>
-          <svg class="ui-svg icon-rec-active" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/>
-            <rect x="8.8" y="8.8" width="6.4" height="6.4" rx="1.4" fill="currentColor"/>
-          </svg>
-        </button>
-
-        <button type="button" class="icon-btn" id="btn-play-video" hidden aria-label="Play recorded video" title="Play Recorded Video">
-          <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true">
-            <polygon points="8,5.5 19,12 8,18.5" fill="currentColor"/>
-          </svg>
-        </button>
-
         <button type="button" class="icon-btn" id="btn-memes" aria-label="Open Meme Studio" title="Custom Meme Studio">
           <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true">
             <rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
@@ -256,6 +247,16 @@
           </span>
         </button>
 
+        <button type="button" class="rec-pill-btn" id="btn-record" aria-pressed="false" aria-label="Record video" title="Record Camera + Fireworks Video (R)">
+          <svg class="pill-svg icon-rec-idle" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="6.5" fill="currentColor"/>
+          </svg>
+          <svg class="pill-svg icon-rec-active" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/>
+          </svg>
+          <span id="rec-btn-label">VIDEO</span>
+        </button>
+
         <button type="button" class="side-btn flip-btn" id="btn-flip" aria-label="Flip front and back camera" title="Flip Camera (F)">
           <svg class="side-svg" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M19 8.5A7.5 7.5 0 0 0 6.8 6.3L5 8.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -318,6 +319,6 @@
     </div>
   </main>
 
-  <script type="module" src="js/app.js?v=7"></script>
+  <script type="module" src="js/app.js?v=8"></script>
 </body>
 </html>
