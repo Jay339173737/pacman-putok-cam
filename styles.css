@@ -440,68 +440,90 @@ body {
   100% { transform: scale(1); }
 }
 
-/* Clear "Open Camera" CTA Banner (auto-hidden when camera.isLive is true) */
+/* Centered Camera Permission Prompt (auto-hidden when camera.isLive is true) */
 .camera-cta {
   position: absolute;
-  bottom: calc(256px + var(--safe-bottom));
+  top: 46%;
   left: 50%;
-  transform: translateX(-50%);
-  z-index: 9;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  max-width: calc(100% - 24px);
-  padding: 6px 8px 6px 12px;
-  border-radius: var(--radius-pill);
-  background: rgba(14, 14, 20, 0.9);
+  transform: translate(-50%, -50%);
+  z-index: 10;
+  width: min(312px, calc(100% - 32px));
+  padding: 18px 16px 16px;
+  border-radius: var(--radius-lg);
+  background: rgba(14, 14, 20, 0.92);
   border: 1px solid rgba(245, 197, 66, 0.45);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52);
-  white-space: nowrap;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.62);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  white-space: normal;
 }
 
 .camera-cta[hidden] {
   display: none;
 }
 
-.camera-shell[data-mode="paputok"] .camera-cta,
-.camera-shell[data-mode="buwaya"] .camera-cta {
-  bottom: calc(260px + var(--safe-bottom));
-}
-
-.camera-shell[data-mode="pacman"] .camera-cta {
-  bottom: calc(256px + var(--safe-bottom));
-}
-
-/* Hide redundant tap-hint in PAPUTOK/BUWAYA where the dock label + sky prompt already guide the user */
+/* Hide redundant tap-hint when camera CTA is visible or in PAPUTOK/BUWAYA modes */
+.camera-shell.has-camera-cta .tap-hint,
 .camera-shell[data-mode="paputok"] .tap-hint,
 .camera-shell[data-mode="buwaya"] .tap-hint {
   display: none;
 }
 
+.camera-cta-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(245, 197, 66, 0.14);
+  border: 1px solid rgba(245, 197, 66, 0.4);
+  display: grid;
+  place-items: center;
+}
+
 .cta-cam-svg {
-  width: 16px;
-  height: 16px;
+  width: 22px;
+  height: 22px;
   color: var(--accent-pacman);
   flex-shrink: 0;
 }
 
+.camera-cta-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -0.01em;
+}
+
 .camera-cta-text {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--text);
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: rgba(245, 245, 247, 0.78);
+}
+
+.camera-cta-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
 }
 
 .camera-cta-btn {
-  height: 28px;
-  padding: 0 12px;
+  height: 38px;
+  padding: 0 18px;
   border-radius: var(--radius-pill);
   border: none;
   background: var(--accent-pacman);
   color: #111;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
   letter-spacing: 0.02em;
   cursor: pointer;
+  white-space: nowrap;
   transition: transform 0.11s var(--ease-out), filter 0.14s ease;
 }
 
@@ -513,9 +535,31 @@ body {
   transform: scale(0.94);
 }
 
+.camera-cta-skip {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--hairline-strong);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(245, 245, 247, 0.82);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.camera-cta-skip:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+
 .camera-cta-dismiss {
-  width: 24px;
-  height: 24px;
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   border: none;
   background: rgba(255, 255, 255, 0.08);
@@ -805,7 +849,7 @@ body {
 /* Active recording timer pill */
 .rec-badge {
   position: absolute;
-  top: calc(60px + var(--safe-top));
+  top: calc(98px + var(--safe-top));
   left: 50%;
   transform: translateX(-50%);
   z-index: 12;
@@ -823,8 +867,74 @@ body {
   pointer-events: none;
 }
 
+.camera-shell[data-mode="paputok"] .rec-badge {
+  top: calc(134px + var(--safe-top));
+}
+
+.camera-shell[data-mode="buwaya"] .rec-badge {
+  top: calc(172px + var(--safe-top));
+}
+
 .rec-badge[hidden] {
   display: none;
+}
+
+/* Live New Year 2027 Countdown Pill */
+.ny-countdown {
+  position: absolute;
+  top: calc(64px + var(--safe-top));
+  left: calc(50% + 12px);
+  transform: translateX(-50%);
+  z-index: 8;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: var(--radius-pill);
+  background: rgba(12, 12, 18, 0.8);
+  border: 1px solid rgba(245, 197, 66, 0.45);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.ny-tag {
+  color: var(--accent-pacman);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.ny-clock {
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+
+.ny-countdown.is-new-year {
+  border-color: var(--accent-pacman);
+  background: rgba(245, 197, 66, 0.22);
+}
+
+.ny-countdown.is-new-year .ny-clock {
+  color: #ffe57f;
+}
+
+.camera-shell[data-mode="paputok"] .ny-countdown {
+  top: calc(132px + var(--safe-top));
+  left: auto;
+  right: calc(12px + var(--safe-right));
+  transform: none;
+}
+
+.camera-shell[data-mode="buwaya"] .ny-countdown {
+  top: calc(170px + var(--safe-top));
+  left: auto;
+  right: calc(12px + var(--safe-right));
+  transform: none;
 }
 
 .rec-dot {
@@ -1545,18 +1655,18 @@ body {
     display: none;
   }
 
-  /* Right vertical camera rail */
+  /* Right vertical camera rail (auto-width so VIDEO pill never clips off right edge) */
   .hud-bottom {
     top: 0;
     bottom: 0;
     left: auto;
     right: 0;
-    width: calc(156px + var(--safe-right));
+    width: auto;
     flex-direction: row;
     align-items: center;
     justify-content: flex-end;
     gap: 10px;
-    padding: calc(12px + var(--safe-top)) calc(14px + var(--safe-right)) calc(12px + var(--safe-bottom)) 12px;
+    padding: calc(12px + var(--safe-top)) calc(14px + var(--safe-right)) calc(12px + var(--safe-bottom)) 14px;
     background: linear-gradient(270deg, rgba(0, 0, 0, 0.68) 0%, rgba(0, 0, 0, 0.25) 68%, rgba(0, 0, 0, 0) 100%);
   }
 
@@ -1618,7 +1728,7 @@ body {
   .paputok-dock {
     position: fixed;
     left: calc(68px + var(--safe-left));
-    right: calc(166px + var(--safe-right));
+    right: calc(204px + var(--safe-right));
     bottom: calc(10px + var(--safe-bottom));
     z-index: 8;
     align-items: center;
@@ -1636,20 +1746,10 @@ body {
   }
 
   .camera-cta {
-    top: calc(14px + var(--safe-top));
+    top: 48%;
     bottom: auto;
-    left: calc(50% - 46px);
-  }
-
-  .camera-shell[data-mode="paputok"] .camera-cta,
-  .camera-shell[data-mode="buwaya"] .camera-cta {
-    top: auto;
-    bottom: calc(82px + var(--safe-bottom));
-  }
-
-  .camera-shell[data-mode="pacman"] .camera-cta {
-    top: calc(14px + var(--safe-top));
-    bottom: auto;
+    left: calc(50% - 68px);
+    transform: translate(-50%, -50%);
   }
 
   /* Pacman Cam overlays repositioned cleanly inside wide viewfinder */
@@ -1665,14 +1765,14 @@ body {
 
   .pacman-corner-sticker {
     top: calc(14px + var(--safe-top));
-    right: calc(168px + var(--safe-right));
+    right: calc(208px + var(--safe-right));
     width: 62px;
     height: 62px;
   }
 
   .pacman-banner {
     left: calc(70px + var(--safe-left));
-    right: calc(168px + var(--safe-right));
+    right: calc(208px + var(--safe-right));
     bottom: calc(18px + var(--safe-bottom));
   }
 
@@ -1708,7 +1808,7 @@ body {
   }
 
   .camera-shell[data-mode="pacman"] .status-toast {
-    top: calc(92px + var(--safe-top));
+    top: calc(14px + var(--safe-top));
   }
 
   .camera-shell[data-mode="paputok"] .status-toast {
@@ -1724,6 +1824,23 @@ body {
     left: calc(50% - 46px);
   }
 
+  .camera-shell[data-mode="paputok"] .rec-badge {
+    top: calc(52px + var(--safe-top));
+  }
+
+  .camera-shell[data-mode="buwaya"] .rec-badge {
+    top: calc(88px + var(--safe-top));
+  }
+
+  .ny-countdown,
+  .camera-shell[data-mode="paputok"] .ny-countdown,
+  .camera-shell[data-mode="buwaya"] .ny-countdown {
+    top: calc(14px + var(--safe-top));
+    left: auto;
+    right: calc(14px + var(--safe-right));
+    transform: none;
+  }
+
   .status-toast {
     top: calc(52px + var(--safe-top));
     left: calc(50% - 46px);
@@ -1731,8 +1848,8 @@ body {
 
   .creator-credit {
     left: auto;
-    right: calc(14px + var(--safe-right));
-    bottom: calc(10px + var(--safe-bottom));
+    right: calc(16px + var(--safe-right));
+    bottom: calc(14px + var(--safe-bottom));
     transform: none;
     text-align: right;
   }
@@ -1775,8 +1892,9 @@ body {
   }
 
   .hud-bottom {
-    width: calc(144px + var(--safe-right));
+    width: auto;
     gap: 6px;
+    padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) calc(10px + var(--safe-bottom)) 10px;
   }
 
   .shutter-row {
@@ -1825,7 +1943,7 @@ body {
 
   .paputok-dock {
     left: calc(56px + var(--safe-left));
-    right: calc(152px + var(--safe-right));
+    right: calc(184px + var(--safe-right));
     bottom: calc(6px + var(--safe-bottom));
   }
 
@@ -1838,9 +1956,31 @@ body {
     padding: 0 9px 0 10px;
   }
 
-  .camera-shell[data-mode="paputok"] .camera-cta,
-  .camera-shell[data-mode="buwaya"] .camera-cta {
-    bottom: calc(70px + var(--safe-bottom));
+  .camera-cta {
+    top: 48%;
+    width: min(296px, calc(100% - 240px));
+    padding: 12px 14px;
+    gap: 5px;
+  }
+
+  .camera-cta-icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .camera-cta-btn,
+  .camera-cta-skip {
+    height: 32px;
+  }
+
+  .ny-countdown,
+  .camera-shell[data-mode="paputok"] .ny-countdown,
+  .camera-shell[data-mode="buwaya"] .ny-countdown {
+    top: calc(10px + var(--safe-top));
+    right: calc(12px + var(--safe-right));
+    height: 24px;
+    padding: 0 8px;
+    font-size: 10px;
   }
 
   .pacman-live-badge {
@@ -1848,14 +1988,14 @@ body {
   }
 
   .pacman-corner-sticker {
-    right: calc(154px + var(--safe-right));
+    right: calc(188px + var(--safe-right));
     width: 54px;
     height: 54px;
   }
 
   .pacman-banner {
     left: calc(58px + var(--safe-left));
-    right: calc(154px + var(--safe-right));
+    right: calc(188px + var(--safe-right));
     bottom: calc(14px + var(--safe-bottom));
   }
 
@@ -1864,8 +2004,8 @@ body {
   }
 
   .creator-credit {
-    bottom: calc(6px + var(--safe-bottom));
-    right: calc(10px + var(--safe-right));
+    bottom: calc(8px + var(--safe-bottom));
+    right: calc(12px + var(--safe-right));
     font-size: 9.5px;
   }
 }
@@ -1877,19 +2017,22 @@ body {
   }
 
   .hud-bottom {
-    width: calc(174px + var(--safe-right));
+    width: auto;
     padding-right: 20px;
+    padding-left: 16px;
   }
 
   .paputok-dock {
     left: calc(82px + var(--safe-left));
-    right: calc(188px + var(--safe-right));
+    right: calc(214px + var(--safe-right));
     bottom: 14px;
   }
 
-  .camera-shell[data-mode="paputok"] .camera-cta,
-  .camera-shell[data-mode="buwaya"] .camera-cta {
-    bottom: 92px;
+  .ny-countdown,
+  .camera-shell[data-mode="paputok"] .ny-countdown,
+  .camera-shell[data-mode="buwaya"] .ny-countdown {
+    top: 20px;
+    right: 20px;
   }
 
   .pacman-live-badge {
@@ -1910,14 +2053,14 @@ body {
 
   .pacman-corner-sticker {
     top: 20px;
-    right: 192px;
+    right: 218px;
     width: 72px;
     height: 72px;
   }
 
   .pacman-banner {
     left: 84px;
-    right: 192px;
+    right: 218px;
     bottom: 24px;
   }
 }

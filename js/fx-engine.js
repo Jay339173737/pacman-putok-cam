@@ -6,7 +6,7 @@
 // - Exact audio.currentTime * 1000 sync for PACMAN CAM & BOSSING UNLI RICE
 // - Orientation-safe coordinate rescaling on resize/rotation
 
-import { drawBuwaya, drawPesoBill, drawStampBadge, drawRubberDuck, drawRiceBowl, drawBlockingTruck, drawSnapchatCaptionBar } from './memes.js?v=9';
+import { drawBuwaya, drawPesoBill, drawStampBadge, drawRubberDuck, drawRiceBowl, drawBlockingTruck, drawSnapchatCaptionBar } from './memes.js?v=10';
 
 const TRAIL_LEN = 7;
 

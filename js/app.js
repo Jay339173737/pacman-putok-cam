@@ -16,12 +16,12 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   };
 }
 
-import { CameraEngine } from './camera.js?v=9';
-import { GyroTracker } from './gyro.js?v=9';
-import { MemeManager } from './memes.js?v=9';
-import { AudioEngine } from './audio.js?v=9';
-import { PAPUTOK_LIST, PACMAN_TIMELINE, getPaputokById } from './paputok.js?v=9';
-import { FXEngine } from './fx-engine.js?v=9';
+import { CameraEngine } from './camera.js?v=10';
+import { GyroTracker } from './gyro.js?v=10';
+import { MemeManager } from './memes.js?v=10';
+import { AudioEngine } from './audio.js?v=10';
+import { PAPUTOK_LIST, PACMAN_TIMELINE, getPaputokById } from './paputok.js?v=10';
+import { FXEngine } from './fx-engine.js?v=10';
 
 const shell = document.getElementById('camera-shell');
 const videoEl = document.getElementById('camera-feed');
@@ -64,9 +64,14 @@ const recBtnLabel = document.getElementById('rec-btn-label');
 const btnPlayVideo = document.getElementById('btn-play-video');
 const recBadge = document.getElementById('rec-badge');
 const recTimeEl = document.getElementById('rec-time');
+const nyCountdownEl = document.getElementById('ny-countdown');
+const nyTagEl = document.getElementById('ny-tag');
+const nyClockEl = document.getElementById('ny-clock');
 const btnCameraToggle = document.getElementById('btn-camera-toggle');
 const cameraCta = document.getElementById('camera-cta');
+const cameraCtaHint = document.getElementById('camera-cta-hint');
 const btnEnableCamera = document.getElementById('btn-enable-camera');
+const btnSkipCamera = document.getElementById('btn-skip-camera');
 const btnDismissCameraCta = document.getElementById('btn-dismiss-camera-cta');
 
 const memeModal = document.getElementById('meme-modal');
@@ -111,9 +116,58 @@ let recTimerInterval = null;
 let recStartMs = 0;
 let lastVideo = null;
 let cameraCtaDismissed = false;
+let wasBeforeMidnight = false;
+let lastCountdownText = '';
+const NEW_YEAR_2027_MS = new Date(2027, 0, 1, 0, 0, 0).getTime();
 
 function syncCameraCta() {
-  cameraCta.hidden = camera.isLive || cameraCtaDismissed;
+  const show = !camera.isLive && !cameraCtaDismissed;
+  cameraCta.hidden = !show;
+  shell.classList.toggle('has-camera-cta', show);
+}
+
+function updateNewYearCountdown() {
+  if (!nyCountdownEl || !nyTagEl || !nyClockEl) return;
+  const remainingMs = NEW_YEAR_2027_MS - Date.now();
+  if (remainingMs > 0) {
+    wasBeforeMidnight = true;
+    const totalSec = Math.ceil(remainingMs / 1000);
+    const days = Math.floor(totalSec / 86400);
+    const hrs = Math.floor((totalSec % 86400) / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    const hh = String(hrs).padStart(2, '0');
+    const mm = String(mins).padStart(2, '0');
+    const ss = String(secs).padStart(2, '0');
+    const formatted = days > 0 ? `${days}d ${hh}:${mm}:${ss}` : `${hh}:${mm}:${ss}`;
+    if (formatted !== lastCountdownText) {
+      lastCountdownText = formatted;
+      nyTagEl.textContent = '2027';
+      nyClockEl.textContent = formatted;
+      nyCountdownEl.classList.remove('is-new-year');
+    }
+  } else {
+    const label = 'HAPPY NEW YEAR!';
+    if (label !== lastCountdownText) {
+      lastCountdownText = label;
+      nyTagEl.textContent = '2027';
+      nyClockEl.textContent = label;
+      nyCountdownEl.classList.add('is-new-year');
+    }
+    if (wasBeforeMidnight) {
+      wasBeforeMidnight = false;
+      showToast('HAPPY NEW YEAR 2027!', 3500);
+      if (currentMode === 'pacman') {
+        startPacmanShow();
+      } else {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        fx.spawnArchetypeBurst(w * 0.25, h * 0.28, 'willow', ['#ffd43b', '#ff9d1a'], 1.45);
+        fx.spawnArchetypeBurst(w * 0.5, h * 0.2, 'salute', ['#ffd43b', '#fff6e5', '#ff3b30'], 1.55);
+        fx.spawnArchetypeBurst(w * 0.75, h * 0.28, 'chrysanthemum', ['#34d399', '#38bdf8', '#ffd43b'], 1.45);
+      }
+    }
+  }
 }
 
 // Pointer drag-to-look state (smooth desktop / non-gyro sky tilting!)
@@ -690,14 +744,23 @@ btnEnableCamera.addEventListener('click', async () => {
   if (ok) {
     showToast('Camera opened! Ready for AR fireworks', 1800);
   } else {
-    showToast('No camera detected — allow in browser settings', 2600);
+    const err = camera.lastError || 'No camera detected';
+    const isBlocked = /blocked/i.test(err);
+    if (cameraCtaHint) {
+      cameraCtaHint.textContent = isBlocked
+        ? `${err}. Click the camera/lock icon in your browser address bar to allow.`
+        : `${err}. Connect a camera or tap Use Night Street.`;
+    }
+    showToast(isBlocked ? 'Camera blocked — allow in address bar' : err, 2800);
   }
 });
 
-btnDismissCameraCta.addEventListener('click', () => {
+const dismissCameraCta = () => {
   cameraCtaDismissed = true;
   syncCameraCta();
-});
+};
+btnDismissCameraCta.addEventListener('click', dismissCameraCta);
+if (btnSkipCamera) btnSkipCamera.addEventListener('click', dismissCameraCta);
 
 btnRecord.addEventListener('click', toggleRecording);
 btnPlayVideo.addEventListener('click', openVideoModal);
@@ -822,6 +885,8 @@ memes.onChange(() => {
   if (!memeModal.hidden) renderMemeModal();
 });
 renderPaputokPicker();
+updateNewYearCountdown();
+setInterval(updateNewYearCountdown, 250);
 memes.loadManifest().then(() => {
   syncPacmanOverlayAssets();
   audio.preloadMemeAudio('pacman', memes);
