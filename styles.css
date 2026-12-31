@@ -2155,3 +2155,29 @@ body {
   }
   .camera-shell.nuke-playing[data-mode] .ny-countdown { top: calc(12px + var(--safe-top)); }
 }
+
+/* Keep the swipe strip, score and recording controls available during messages. */
+.goodbye-playing :is(.sky-prompt, .status-toast, .tap-hint) { visibility: hidden; }
+.camera-shell.goodbye-playing[data-mode] .rec-badge {
+  top: calc(62px + var(--safe-top));
+  left: calc(12px + var(--safe-left));
+  transform: none;
+}
+.camera-shell.goodbye-playing[data-mode] .ny-countdown { top: calc(62px + var(--safe-top)); }
+.goodbye-playing .buwaya-hud { top: calc(96px + var(--safe-top)); }
+.goodbye-playing .play-pill-btn { visibility: hidden; }
+@media (orientation: landscape) {
+  .camera-shell.goodbye-playing[data-mode] .rec-badge {
+    top: calc(12px + var(--safe-top));
+    left: calc(76px + var(--safe-left));
+  }
+  .camera-shell.goodbye-playing[data-mode] .ny-countdown { top: calc(12px + var(--safe-top)); }
+  .goodbye-playing .buwaya-hud { top: calc(12px + var(--safe-top)); }
+}
+.goodbye-editor .meme-slot-badge {
+  color: var(--slot-color);
+  font-size: 14px;
+  background: color-mix(in srgb, var(--slot-color) 12%, transparent);
+}
+.goodbye-editor .meme-text-input { font-size: 16px; }
+.goodbye-editor .chip-reset:disabled { opacity: .45; cursor: default; }

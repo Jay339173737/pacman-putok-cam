@@ -142,13 +142,13 @@ function fineSparks(edge, inside, width, height, size, random, halo) {
 // A single preallocated pool per layout. Thin the sample evenly across the
 // whole mask on small displays. A long message still reaches its last letter.
 export class SparkTitle {
-  constructor(fx, message) {
+  constructor(fx, message, bounds = null) {
     const {ctx, width:w, height:h} = fx;
     this.w = w;
     this.h = h;
     const wide = w > h;
-    const width = Math.min(1080, wide ? Math.max(100, w-302) : w*.87);
-    const height = Math.max(86, Math.min(h*.59, h-(wide ? 112 : 276)));
+    const width = bounds?.width ?? Math.min(1080, wide ? Math.max(100, w-302) : w*.87);
+    const height = bounds?.height ?? Math.max(86, Math.min(h*.59, h-(wide ? 112 : 276)));
     const {lines, size, step} = fit(ctx, message, width, height);
     this.size = size;
     this.width = width;
@@ -192,8 +192,7 @@ export class SparkTitle {
     }
   }
 
-  draw(ctx, t, fade, reduced, particles) {
-    const time = t - 11;
+  draw(ctx, time, fade, reduced, particles) {
     const span = Math.min(this.width, this.h*.7);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';

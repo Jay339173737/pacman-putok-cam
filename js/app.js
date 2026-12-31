@@ -16,13 +16,13 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   };
 }
 
-import { CameraEngine } from './camera.js?v=12';
-import { GyroTracker } from './gyro.js?v=12';
-import { MemeManager } from './memes.js?v=12';
-import { AudioEngine } from './audio.js?v=12';
-import { PAPUTOK_LIST, PACMAN_TIMELINE, getPaputokById } from './paputok.js?v=12';
-import { FXEngine } from './fx-engine.js?v=12';
-import { NukeShow } from './nuke.js?v=12';
+import { CameraEngine } from './camera.js?v=14';
+import { GyroTracker } from './gyro.js?v=14';
+import { MemeManager } from './memes.js?v=14';
+import { AudioEngine } from './audio.js?v=14';
+import { PAPUTOK_LIST, PACMAN_TIMELINE, getPaputokById } from './paputok.js?v=14';
+import { FXEngine } from './fx-engine.js?v=14';
+import { NukeShow } from './nuke.js?v=14';
 
 const shell = document.getElementById('camera-shell');
 const videoEl = document.getElementById('camera-feed');
@@ -55,7 +55,6 @@ const snapshotIcon = document.getElementById('snapshot-icon');
 const btnFlip = document.getElementById('btn-flip');
 
 const btnGyro = document.getElementById('btn-gyro');
-const btnVoice = document.getElementById('btn-voice');
 const btnAudio = document.getElementById('btn-audio');
 const audioIcon = document.getElementById('audio-icon');
 const btnFlash = document.getElementById('btn-flash');
@@ -94,6 +93,25 @@ const gyro = new GyroTracker();
 const memes = new MemeManager();
 const audio = new AudioEngine();
 const fx = new FXEngine(fxCanvas, gyro, audio, memes, {
+  getGoodbyeFrame: () => {
+    const wide = fx.width > fx.height;
+    const strip = paputokStrip.getBoundingClientRect();
+    const top = Math.max(nyCountdownEl.getBoundingClientRect().bottom, buwayaHud.getBoundingClientRect().bottom) + 8;
+    const bottom = strip.top - 24;
+    return {
+      x: wide ? strip.left + strip.width / 2 : fx.width / 2,
+      y: (top + bottom) / 2,
+      width: Math.max(90, Math.min(1000, strip.width * .92)),
+      height: Math.max(60, Math.min(fx.height * .52, (bottom - top) * .86)),
+    };
+  },
+  onGoodbye: active => {
+    shell.classList.toggle('goodbye-playing', active);
+    if (active) {
+      hideTapHint();
+      dismissCameraCta();
+    }
+  },
   onBuwayaScore: (score) => {
     buwayaScoreEl.textContent = String(score);
   },
@@ -281,8 +299,8 @@ function playNuke() {
   hideTapHint();
   dismissCameraCta();
   audio.stopMemeAudio();
-  audio.stopSpeech();
   fx.stopSyncedShow();
+  fx.stopGoodbyes();
   nukeShow = new NukeShow(nukeMessage, audio);
   shell.classList.add('nuke-playing');
 }
@@ -393,6 +411,41 @@ function renderMemeModal() {
     const card = document.createElement('div');
     card.className = 'meme-slot-card';
 
+    if (slot.textOnly) {
+      card.classList.add('goodbye-editor');
+      card.style.setProperty('--slot-color', slot.color);
+      card.innerHTML = `
+        <div class="meme-slot-head">
+          <label class="meme-slot-title" for="text-${slot.id}">
+            <span class="meme-slot-badge">${slot.key}</span>${slot.label}
+          </label>
+          <div class="meme-slot-actions">
+            <button type="button" class="chip-btn chip-test" data-test="${slot.id}">Preview</button>
+            <button type="button" class="chip-btn chip-reset">Reset</button>
+          </div>
+        </div>
+        <input id="text-${slot.id}" class="meme-text-input" type="text" maxlength="100" autocomplete="off">
+      `;
+      // Keep this input mounted while editing so a tap on Preview isn't lost on blur.
+      const field = card.querySelector('input');
+      const reset = card.querySelector('.chip-reset');
+      field.value = slot.text;
+      field.placeholder = slot.defaultText;
+      const sync = () => {
+        memes.setRuntimeOverride(slot.id, { text: field.value });
+        reset.disabled = slot.source === 'default';
+      };
+      reset.disabled = slot.source === 'default';
+      field.addEventListener('input', sync);
+      field.addEventListener('blur', () => { field.value = slot.text; });
+      reset.addEventListener('click', () => {
+        memes.resetSlot(slot.id);
+        field.value = slot.text;
+        reset.disabled = true;
+      });
+      memeSlotList.appendChild(card);
+      continue;
+    }
     const initials = slot.label.slice(0, 2).toUpperCase();
     const thumbHtml = slot.imageUrl
       ? `<img class="meme-slot-thumb" src="${slot.imageUrl}" alt="${slot.label}" width="30" height="30" />`
@@ -454,7 +507,8 @@ function renderMemeModal() {
         setMode('paputok');
         selectedPaputokId = slotId;
         renderPaputokPicker();
-        fx.ignitePaputok(getPaputokById(slotId), 0.5, 0.56);
+        paputokStrip.querySelector('.is-selected')?.scrollIntoView({block:'nearest', inline:'nearest'});
+        fx.ignitePaputok(getPaputokById(slotId), 0.5, memes.getSlot(slotId).textOnly ? .42 : .56);
       }
     });
   });
@@ -519,7 +573,6 @@ function openVideoModal() {
   if (!lastVideo) return;
   stopNuke();
   audio.stopMemeAudio();
-  audio.stopSpeech();
   videoPlayer.src = lastVideo.url;
   const secs = Math.max(0.1, lastVideo.durationMs / 1000).toFixed(1);
   const kb = Math.max(1, Math.round(lastVideo.blob.size / 1024));
@@ -602,7 +655,6 @@ async function setMode(nextMode) {
   stopNuke();
   haptic(10);
   audio.stopMemeAudio();
-  audio.stopSpeech();
   currentMode = nextMode;
   shell.dataset.mode = nextMode;
 
@@ -811,15 +863,6 @@ btnGyro.addEventListener('click', async () => {
   }
 });
 
-btnVoice.addEventListener('click', () => {
-  haptic(8);
-  const next = !audio.voiceEnabled;
-  audio.setVoiceEnabled(next);
-  btnVoice.classList.toggle('is-active', next);
-  btnVoice.setAttribute('aria-pressed', String(next));
-  showToast(next ? 'Voice lines on' : 'Voice lines off', 1300);
-});
-
 btnAudio.addEventListener('click', () => {
   haptic(8);
   const nextMuted = !audio.muted;
@@ -935,6 +978,7 @@ window.addEventListener('keydown', (e) => {
       return editNuke();
     }
     renderPaputokPicker();
+    paputokStrip.querySelector('.is-selected')?.scrollIntoView({block:'nearest', inline:'nearest'});
     showToast(PAPUTOK_LIST[idx].name, 1400);
   }
 });

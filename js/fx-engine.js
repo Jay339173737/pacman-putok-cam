@@ -1,4 +1,4 @@
-// FXEngine v11: Cinematic, Reference-Matched, Object-Pooled Fireworks Engine
+// FXEngine: Cinematic, Reference-Matched, Object-Pooled Fireworks Engine
 // Visual reference: Manny Pacquiao's original GenSan New Year video (pacman_raw.mp4):
 // - Razor-sharp white-hot incandescent needle streaks (tail -> hot mid -> pure white tip + tight pinpoint head)
 // - Multi-lobe organic volumetric smoke dynamically backlit by nearby gold / crimson / emerald explosions
@@ -8,7 +8,8 @@
 // - Exact audio.currentTime * 1000 synchronization for PACMAN CAM / DAPLIN / BOSSING UNLI RICE
 // - Zero per-frame gradient allocations & fixed-capacity swap-remove pools for smooth Android performance
 
-import { drawBuwaya, drawPesoBill, drawStampBadge, drawRubberDuck, drawRiceBowl, drawBlockingTruck, drawSnapchatCaptionBar } from './memes.js?v=12';
+import { GoodbyeDisplay } from './goodbye.js?v=14';
+import { drawBuwaya, drawPesoBill, drawStampBadge, drawRubberDuck, drawRiceBowl, drawBlockingTruck, drawSnapchatCaptionBar } from './memes.js?v=14';
 
 const TRAIL_LEN = 12;
 
@@ -231,8 +232,7 @@ export class FXEngine {
       confetti: false,
       stickerPop: false,
       props: null,
-      def: null,
-      isDudStage: false,
+      goodbye: null,
       trailTimer: 0,
       smokeTimer: 0,
       gravity: 400,
@@ -283,7 +283,7 @@ export class FXEngine {
     }));
     this.propCount = 0;
 
-    this.activeCrackers = [];
+    this.goodbye = new GoodbyeDisplay(this, callbacks.onGoodbye, callbacks.getGoodbyeFrame);
     this.captions = [];
     this.memeCards = [];
     this.buwayaTargets = [];
@@ -348,6 +348,7 @@ export class FXEngine {
   }
 
   setMode(mode) {
+    this.stopGoodbyes();
     this.mode = mode;
     if (mode !== 'buwaya') {
       this.buwayaTargets = [];
@@ -376,7 +377,20 @@ export class FXEngine {
     this.blockingTruck = null;
   }
 
+  stopGoodbyes() {
+    this.goodbye.clear();
+    for (let i = this.shellCount - 1; i >= 0; i--) {
+      const sh = this.shells[i];
+      if (!sh.goodbye) continue;
+      sh.active = false;
+      sh.goodbye = null;
+      this.shells[i] = this.shells[--this.shellCount];
+      this.shells[this.shellCount] = sh;
+    }
+  }
+
   startSyncedShow(timeline, audioEl = null, options = {}) {
+    this.stopGoodbyes();
     this.syncedShow = {
       timeline,
       audioEl,
@@ -433,6 +447,7 @@ export class FXEngine {
     s.life = 0;
     s.windPhase = Math.random() * Math.PI * 2;
     s.strobe = false;
+    s.letterSpark = false;
     s.splitAt = 0;
     s.splitDone = false;
     s.crackleAt = 0;
@@ -498,8 +513,7 @@ export class FXEngine {
     sh.confetti = false;
     sh.stickerPop = false;
     sh.props = null;
-    sh.def = null;
-    sh.isDudStage = false;
+    sh.goodbye = null;
     sh.tailColor = '#ffcf56';
     sh.gravity = is3D ? 8.4 : 400;
     return sh;
@@ -628,6 +642,10 @@ export class FXEngine {
     // Stage 3: Accelerating mortar / rocket shell
     const sh = this._allocShell(true);
     if (!sh) {
+      if (opts.goodbye) {
+        this._detonateShell3D({ ...opts, ...target });
+        return;
+      }
       this.spawnSkyBurst3D(target.wx, target.wy, target.wz, opts.archetype || 'chrysanthemum', opts.colors, opts.power || 1.0);
       return;
     }
@@ -649,8 +667,7 @@ export class FXEngine {
     sh.flash = opts.flash || 0.35;
     sh.caption = opts.caption || null;
     sh.confetti = Boolean(opts.confetti);
-    sh.def = opts.def || null;
-    sh.isDudStage = Boolean(opts.isDudStage);
+    sh.goodbye = opts.goodbye || null;
 
     if (this.audio && !this.syncedShow) {
       this.audio.playLaunchThump?.(0.85);
@@ -842,83 +859,14 @@ export class FXEngine {
   }
 
   _detonateShell3D(sh) {
-    const { wx, wy, wz, def } = sh;
-    if (sh.isDudStage && def) {
-      this.audio.playDudPuff();
-      this.audio.playQuack();
-      this._spawnSmoke3D(wx, wy, wz, 0, 1.4, 0, 30, 38, '#cbd5e1', 0.28, 1.8);
-      this.spawnCaption3D(def.dudText, wx, wy + 1.5, wz, '#f5c542', 16);
-      const duck = this._allocProp(true);
-      if (duck) {
-        duck.kind = 'duck';
-        duck.wx = wx; duck.wy = wy; duck.wz = wz;
-        duck.wvx = (Math.random() - 0.5) * 4.5;
-        duck.wvy = 5.5;
-        duck.wvz = -2.2;
-        duck.angle = 0; duck.vAngle = 5.5;
-        duck.maxLife = 1.9;
-      }
-      setTimeout(() => {
-        if (this.mode === 'pacman') return;
-        const slot = this.memes.getSlot(def.id);
-        const popText = slot?.text || def.blastText;
-        this.audio.playBoom(1.38);
-        this.audio.speakMemeLine(popText, def.id, this.memes);
-        this._triggerFlash(0.58);
-        this.spawnSkyBurst3D(wx, wy + 1.6, wz, 'salute', def.colors, 1.4);
-        this.spawnSkyBurst3D(wx, wy + 2.2, wz, 'willow', ['#ffd43b', '#38bdf8'], 1.05);
-        this.spawnCaption3D(def.blastText, wx, wy + 3.4, wz, '#38bdf8', 20);
-        this.spawnMemeCard3D(def.id, popText, wx, wy - 0.6, wz);
-      }, 820);
-      return;
-    }
-
+    const { wx, wy, wz } = sh.goodbye?.target || sh;
     this.audio.playBoom(sh.power >= 1.2 ? 1.22 : 0.94);
     this.spawnSkyBurst3D(wx, wy, wz, sh.archetype, sh.colors, sh.power);
     if (sh.flash) this._triggerFlash(sh.flash);
     if (sh.caption) this.spawnCaption3D(sh.caption, wx, wy + 2.4, wz, sh.colors[0] || '#ffe26a', 17);
     if (sh.confetti) this.spawnConfetti(32);
 
-    if (def) {
-      const slot = this.memes.getSlot(def.id);
-      const popText = slot?.text || def.blastText || def.voiceLine;
-      if (def.type === 'buwaya') {
-        this.audio.playChaChing();
-        this.audio.speakMemeLine(popText, def.id, this.memes);
-        for (let i = 0; i < 12; i++) {
-          const p = this._allocProp(true);
-          if (!p) break;
-          p.kind = i % 4 === 0 ? 'croc' : 'bill';
-          p.wx = wx; p.wy = wy; p.wz = wz;
-          p.wvx = (Math.random() - 0.5) * 14;
-          p.wvy = 3 + Math.random() * 9;
-          p.wvz = (Math.random() - 0.5) * 10;
-          p.angle = Math.random() * Math.PI * 2;
-          p.vAngle = (Math.random() - 0.5) * 9.5;
-          p.maxLife = 2.3 + Math.random() * 0.7;
-        }
-        const st = this._allocProp(true);
-        if (st) {
-          st.kind = 'stamp';
-          st.text = def.stampText || 'CONFIDENTIAL';
-          st.color = '#ef4444';
-          st.wx = wx; st.wy = wy + 1.2; st.wz = wz - 1.5;
-          st.wvx = 0; st.wvy = 1.2; st.wvz = 0;
-          st.angle = -0.15; st.vAngle = 0; st.maxLife = 1.95;
-        }
-        this.spawnMemeCard3D(def.id, popText, wx, wy - 1.4, wz);
-      } else if (def.type === 'kwitis') {
-        this.spawnSkyBurst3D(wx, wy, wz, 'willow', ['#ffd43b', '#e879f9'], 0.96);
-        this.audio.speakMemeLine(popText, def.id, this.memes);
-        this.spawnMemeCard3D(def.id, popText, wx, wy - 1.2, wz);
-      } else if (def.type === 'manoy') {
-        this.audio.playChaChing();
-        this.spawnSkyBurst3D(wx, wy, wz, 'willow', ['#ffd43b', '#22d3ee'], 0.92);
-        this.audio.speakMemeLine(popText, def.id, this.memes);
-        this.spawnCaption3D(def.blastText, wx, wy + 2.6, wz, '#22d3ee', 20);
-        this.spawnMemeCard3D(def.id, popText, wx, wy - 1.2, wz);
-      }
-    }
+    if (sh.goodbye) this.goodbye.reveal(sh.goodbye);
   }
 
   // ---- 2D Launch Shell (PACMAN CAM & synced shows) ----
@@ -1280,7 +1228,7 @@ export class FXEngine {
     this.onBlastFlash(strength);
   }
 
-  // ---- Distinct 8-Paputok Personalities ----
+  // ---- Picker launches ----
 
   ignitePaputok(def, normX, normY) {
     if (def.type === 'synced' && def.timeline) {
@@ -1300,152 +1248,16 @@ export class FXEngine {
       return;
     }
 
-    if (this.mode === 'paputok' || this.mode === 'buwaya') {
-      const skyY = Math.min(0.46, Math.max(0.14, normY * 0.72));
-      this.audio.playFuseSizzle(0.28);
-
-      if (def.type === 'buwaya') {
-        this.audio.playWhistle(0.55);
-        this.launchSkyRocket(normX, skyY, {
-          archetype: 'peony_ring', colors: def.colors, tailColor: '#34d399', power: 1.3, flightSec: 0.68, distance: 25 + Math.random() * 5, def, flash: 0.46,
-        });
-        return;
-      }
-      if (def.type === 'kwitis') {
-        this.audio.playWhistle(0.95);
-        this.launchSkyRocket(normX, Math.min(0.26, skyY), {
-          archetype: 'dahlia', colors: def.colors, tailColor: '#e879f9', power: 1.35, flightSec: 0.88, distance: 30 + Math.random() * 6, corkscrew: true, def, caption: def.launchText, flash: 0.48,
-        });
-        return;
-      }
-      if (def.type === 'flood') {
-        this.audio.playWhistle(0.6);
-        this.launchSkyRocket(normX, skyY, {
-          archetype: 'salute', colors: def.colors, tailColor: '#38bdf8', power: 1.05, flightSec: 0.68, distance: 25, def, isDudStage: true,
-        });
-        return;
-      }
-      if (def.type === 'manoy') {
-        this.audio.playWhistle(0.62);
-        this.launchSkyRocket(normX, skyY, {
-          archetype: 'triangulo', colors: def.colors, tailColor: '#22d3ee', power: 1.3, flightSec: 0.74, distance: 26, def, confetti: true, flash: 0.48,
-        });
-        return;
-      }
-      if (def.type === 'pork') {
-        const popText = this.memes.getSlot(def.id)?.text || def.voiceLine;
-        this.audio.speakMemeLine(popText, def.id, this.memes);
-        def.bursts.forEach((label, idx) => {
-          setTimeout(() => {
-            if (this.mode === 'pacman') return;
-            const spreadX = Math.max(0.18, Math.min(0.82, normX + (idx - 2) * 0.11));
-            const spreadY = Math.max(0.16, Math.min(0.44, skyY - idx * 0.03));
-            this.audio.playWhistle(0.32);
-            this.launchSkyRocket(spreadX, spreadY, {
-              archetype: idx % 2 === 0 ? 'peony_ring' : 'chrysanthemum',
-              colors: def.colors, tailColor: idx % 2 === 0 ? '#f472b6' : '#ffd43b',
-              power: 0.96, flightSec: 0.56, distance: 24 + idx * 1.6, caption: label,
-            });
-            if (idx === def.bursts.length - 1) {
-              const cardPos = this.gyro.unprojectToSky(normX, 0.34, this.width, this.height, 26);
-              this.spawnMemeCard3D(def.id, popText, cardPos.wx, cardPos.wy, cardPos.wz);
-            }
-          }, idx * 320);
-        });
-        return;
-      }
-      if (def.type === 'dynasty') {
-        const popText = this.memes.getSlot(def.id)?.text || def.voiceLine;
-        this.audio.speakMemeLine(popText, def.id, this.memes);
-        const total = 16;
-        for (let idx = 0; idx < total; idx++) {
-          setTimeout(() => {
-            if (this.mode === 'pacman') return;
-            const cx = Math.max(0.16, Math.min(0.84, normX + (Math.random() - 0.5) * 0.36));
-            const cy = Math.max(0.22, Math.min(0.68, normY - idx * 0.022));
-            const pt = this.gyro.unprojectToSky(cx, cy, this.width, this.height, 14 + idx * 1.0);
-            this.audio.playCrackleBurst(3);
-            this.spawnSkyBurst3D(pt.wx, pt.wy, pt.wz, idx % 3 === 0 ? 'palm' : 'chrysanthemum', def.colors, 0.56);
-            if (idx % 3 === 0) {
-              this.spawnCaption3D(def.chainLabels[idx % def.chainLabels.length], pt.wx, pt.wy + 1.2, pt.wz, '#ffd43b', 16);
-            }
-            if (idx === total - 1) {
-              this.audio.playBoom(1.18);
-              this._triggerFlash(0.42);
-              this.spawnSkyBurst3D(pt.wx, pt.wy, pt.wz, 'salute', def.colors, 1.18);
-              this.spawnMemeCard3D(def.id, popText, pt.wx, pt.wy - 1.2, pt.wz);
-            }
-          }, idx * 115);
-        }
-        return;
-      }
-    }
-
-    const anchor = this.gyro.captureAnchor(normX, normY);
-    this.audio.playFuseSizzle(def.fuseMs / 1000);
-    if (def.type === 'kwitis') this.audio.playWhistle(0.78);
-
-    this.activeCrackers.push({
-      def, anchor, elapsed: 0, fuseMs: def.fuseMs, phase: 'fuse', subTimer: 0, subCount: 0,
-      rocketOffsetY: 0, rocketVy: 0, rocketTilt: (Math.random() - 0.5) * 0.22, wobble: 0,
+    if (def.type !== 'goodbye' || this.mode === 'pacman') return;
+    this.stopSyncedShow();
+    this.audio.stopMemeAudio();
+    const target = this.gyro.unprojectToSky(normX, normY, this.width, this.height, 27);
+    const goodbye = this.goodbye.begin(def, target);
+    this.audio.playWhistle(.86);
+    this.launchSkyRocket(normX, normY, {
+      target, goodbye, flightSec: .9, archetype: def.opening, colors: def.colors,
+      power: .92, tailColor: def.color, flash: .28,
     });
-  }
-
-  _detonateCracker(cracker, px, py) {
-    const { def } = cracker;
-    const slot = this.memes.getSlot(def.id);
-    const popText = slot?.text || def.blastText || def.name;
-
-    if (def.type === 'buwaya') {
-      this.audio.playBoom(1.1); this.audio.playChaChing(); this.audio.speakMemeLine(popText, def.id, this.memes);
-      this._triggerFlash(0.45);
-      this.spawnArchetypeBurst(px, py, 'peony_ring', def.colors, 1.25);
-      for (let i = 0; i < 11; i++) {
-        const p = this._allocProp();
-        if (!p) break;
-        p.kind = i % 4 === 0 ? 'croc' : 'bill';
-        p.x = px; p.y = py; p.vx = (Math.random() - 0.5) * 320; p.vy = -150 - Math.random() * 220;
-        p.angle = Math.random() * Math.PI * 2; p.vAngle = (Math.random() - 0.5) * 9.5; p.maxLife = 2.2 + Math.random() * 0.7;
-      }
-      const st = this._allocProp();
-      if (st) {
-        st.kind = 'stamp'; st.text = def.stampText || 'CONFIDENTIAL'; st.color = '#ef4444';
-        st.x = px; st.y = py - 24; st.vx = (Math.random() - 0.5) * 28; st.vy = -34;
-        st.angle = -0.16 + (Math.random() - 0.5) * 0.12; st.vAngle = 0; st.maxLife = 1.85;
-      }
-      this.spawnMemeCard(def.id, popText, px, py - 74);
-      return;
-    }
-    if (def.type === 'pork') { cracker.phase = 'pork'; cracker.subTimer = 0.28; cracker.subCount = 0; this.audio.speakMemeLine(popText, def.id, this.memes); return; }
-    if (def.type === 'dynasty') { cracker.phase = 'dynasty'; cracker.subTimer = 0; cracker.subCount = 0; this.audio.speakMemeLine(popText, def.id, this.memes); return; }
-    if (def.type === 'flood') {
-      if (cracker.phase === 'fuse') {
-        cracker.phase = 'dud_wait'; cracker.subTimer = 0;
-        this.audio.playDudPuff(); this.audio.playQuack();
-        this._spawnSmoke(px, py - 10, 0, -45, 22, 32, '#cbd5e1', 0.26, 1.6);
-        this.spawnCaption(def.dudText, px, py - 34, '#f5c542', 15);
-        const duck = this._allocProp();
-        if (duck) { duck.kind = 'duck'; duck.x = px; duck.y = py; duck.vx = (Math.random() - 0.5) * 110; duck.vy = -210; duck.angle = 0; duck.vAngle = 5.5; duck.maxLife = 1.8; }
-        return;
-      }
-      this.audio.playBoom(1.35); this.audio.speakMemeLine(popText, def.id, this.memes);
-      this._triggerFlash(0.58);
-      this.spawnArchetypeBurst(px, py, 'salute', def.colors, 1.38);
-      this.spawnArchetypeBurst(px, py - 16, 'willow', ['#ffd43b', '#38bdf8'], 1.05);
-      this.spawnCaption(def.blastText, px, py - 52, '#38bdf8', 20);
-      this.spawnMemeCard(def.id, popText, px, py - 92);
-      return;
-    }
-    if (def.type === 'kwitis') { cracker.phase = 'rocket'; cracker.rocketVy = -540; this.audio.speakMemeLine(popText, def.id, this.memes); this.spawnCaption(def.launchText, px, py - 24, '#e879f9', 14); return; }
-    if (def.type === 'manoy') {
-      this.audio.playBoom(1.2); this.audio.playChaChing(); this.audio.speakMemeLine(popText, def.id, this.memes);
-      this._triggerFlash(0.48);
-      this.spawnArchetypeBurst(px, py, 'triangulo', def.colors, 1.28);
-      this.spawnArchetypeBurst(px, py, 'willow', ['#ffd43b', '#22d3ee'], 0.88);
-      this.spawnConfetti(28);
-      this.spawnCaption(def.blastText, px, py - 44, '#22d3ee', 19);
-      this.spawnMemeCard(def.id, popText, px, py - 88);
-    }
   }
 
   // ---- Buwaya AR ----
@@ -1460,12 +1272,11 @@ export class FXEngine {
     const wp = this.gyro.unprojectToSky(normX, normY, this.width, this.height, wz);
     this.buwayaTargets.push({
       is3D: true, wx: wp.wx, wy: wp.wy, wz: wp.wz, flip: !fromLeft, phase: Math.random() * Math.PI * 2,
-      state: 'peeking', wvx: 0, wvy: 0, wvz: 0, angle: 0, life: 0, quip: '',
+      state: 'peeking', wvx: 0, wvy: 0, wvz: 0, angle: 0, life: 0,
     });
   }
 
   _checkBuwayaHits(bx, by, radius) {
-    const quips = ['NO COMMENT!', 'SECRET!', 'MEDICAL LEAVE!', 'SUB JUDICE!'];
     for (const target of this.buwayaTargets) {
       if (target.state !== 'peeking') continue;
       const p = this.gyro.project3D(target.wx, target.wy, target.wz, this.width, this.height);
@@ -1475,11 +1286,8 @@ export class FXEngine {
         target.wvx = dir * (9 + Math.random() * 5);
         target.wvy = 10 + Math.random() * 5;
         target.wvz = 6;
-        target.quip = quips[Math.floor(Math.random() * quips.length)];
         this.buwayaScore += 1;
         this.onBuwayaScore(this.buwayaScore);
-        this.spawnCaption3D(target.quip, target.wx, target.wy + 1.8, target.wz, '#34d399', 16);
-        this.audio.playChaChing();
       }
     }
   }
@@ -1622,109 +1430,7 @@ export class FXEngine {
     this.flashAlpha = Math.max(0, this.flashAlpha - dt * 2.5);
     this.ambient.intensity = Math.max(0, this.ambient.intensity - dt * 1.35);
 
-    // Placed physical crackers
-    const remaining = [];
-    for (const c of this.activeCrackers) {
-      const pos = this.gyro.project(c.anchor, this.width, this.height, this.mode === 'pacman');
-      c.elapsed += dt * 1000;
-      c.wobble = Math.sin(c.elapsed * 0.05) * 2.6;
-
-      if (c.phase === 'fuse') {
-        const fuseFrac = Math.max(0, 1 - c.elapsed / c.fuseMs);
-        if (Math.random() < 0.88) {
-          const s = this._allocSpark(false);
-          if (s) {
-            this._initSparkColor(s, Math.random() < 0.4 ? '#fffdf5' : '#ffe066');
-            s.x = pos.x + (12 + 12 * fuseFrac) * pos.scale;
-            s.y = pos.y - (20 + 10 * fuseFrac) * pos.scale;
-            s.vx = (Math.random() - 0.5) * 125;
-            s.vy = -65 - Math.random() * 95;
-            s.maxLife = 0.18 + Math.random() * 0.14;
-            s.size = 1.45; s.brightness = 1;
-            s.gravity = 240; s.dragRate = 2.4; s.trailLen = 5; s.kind = 2;
-          }
-        }
-        if (c.elapsed >= c.fuseMs) {
-          this._detonateCracker(c, pos.x, pos.y);
-          if (c.phase === 'fuse') continue;
-        }
-        remaining.push(c);
-      } else if (c.phase === 'dud_wait') {
-        c.subTimer += dt;
-        if (c.subTimer >= 0.85) { this._detonateCracker(c, pos.x, pos.y); continue; }
-        remaining.push(c);
-      } else if (c.phase === 'pork') {
-        c.subTimer += dt;
-        if (c.subTimer >= 0.34) {
-          c.subTimer = 0;
-          const label = c.def.bursts[c.subCount] || 'APPROVED!';
-          this.audio.playWhistle(0.32);
-          this.launchShell(pos.x, pos.y - 20, pos.x + (Math.random() - 0.5) * 170, Math.max(this.height * 0.16, pos.y - 140 - c.subCount * 36), {
-            archetype: c.subCount % 2 === 0 ? 'peony_ring' : 'chrysanthemum',
-            colors: c.def.colors, power: 0.9, flightSec: 0.38, caption: label,
-          });
-          c.subCount += 1;
-          if (c.subCount >= c.def.bursts.length) {
-            this.spawnMemeCard(c.def.id, c.def.voiceLine, pos.x, Math.max(130, pos.y - 94));
-            continue;
-          }
-        }
-        remaining.push(c);
-      } else if (c.phase === 'dynasty') {
-        c.subTimer += dt;
-        if (c.subTimer >= 0.12) {
-          c.subTimer = 0;
-          const ox = pos.x + (Math.random() - 0.5) * 110;
-          const oy = pos.y + (Math.random() - 0.5) * 26;
-          this.audio.playCrackleBurst(3);
-          this._spawnGlow(ox, oy, 82, '#fffdf5', 0.12, 0.95);
-          for (let k = 0; k < 16; k++) {
-            const s = this._allocSpark(false);
-            if (!s) break;
-            const a = Math.random() * Math.PI * 2;
-            const spd = 90 + Math.random() * 210;
-            this._initSparkColor(s, k % 3 === 0 ? '#fffdf5' : k % 2 === 0 ? '#ff6b35' : '#ffd43b');
-            s.x = ox; s.y = oy; s.vx = Math.cos(a) * spd; s.vy = Math.sin(a) * spd - 45;
-            s.maxLife = 0.24 + Math.random() * 0.26; s.size = 1.6; s.brightness = 1;
-            s.gravity = 280; s.dragRate = 2.6; s.trailLen = 6; s.kind = 2;
-          }
-          if (c.subCount % 3 === 0) this._spawnSmoke(ox, oy - 6, (Math.random() - 0.5) * 18, -32, 22, 32, '#ffae00', 0.22, 2.0);
-          this.shake = Math.min(10, this.shake + 2.4);
-          if (c.subCount % 4 === 0) this.spawnCaption(c.def.chainLabels[c.subCount % c.def.chainLabels.length], ox, oy - 30, '#ffd43b', 16);
-          c.subCount += 1;
-          if (c.subCount >= 22) {
-            this._triggerFlash(0.42);
-            this.audio.playBoom(1.15);
-            this.spawnArchetypeBurst(pos.x, pos.y, 'salute', c.def.colors, 1.12);
-            this.spawnMemeCard(c.def.id, c.def.voiceLine, pos.x, pos.y - 76);
-            continue;
-          }
-        }
-        remaining.push(c);
-      } else if (c.phase === 'rocket') {
-        c.rocketOffsetY += c.rocketVy * dt;
-        const rx = pos.x + Math.sin(c.elapsed * 0.03) * 12 + c.rocketTilt * (-c.rocketOffsetY);
-        const ry = pos.y + c.rocketOffsetY;
-        for (let k = 0; k < 3; k++) {
-          const s = this._allocSpark(false);
-          if (!s) break;
-          this._initSparkColor(s, k === 0 ? '#fffdf5' : '#e879f9');
-          s.x = rx + (Math.random() - 0.5) * 4; s.y = ry + 16;
-          s.vx = (Math.random() - 0.5) * 42; s.vy = 95 + Math.random() * 65;
-          s.maxLife = 0.34; s.size = 1.75; s.brightness = 0.94;
-          s.gravity = 95; s.dragRate = 2.1; s.trailLen = 7;
-        }
-        if (ry < this.height * 0.22) {
-          this.audio.playBoom(1.22); this._triggerFlash(0.48);
-          this.spawnArchetypeBurst(rx, ry, 'dahlia', c.def.colors, 1.32);
-          this.spawnArchetypeBurst(rx, ry, 'willow', ['#ffd43b', '#e879f9'], 0.88);
-          this.spawnMemeCard(c.def.id, c.def.voiceLine, rx, Math.max(130, ry + 40));
-          continue;
-        }
-        remaining.push(c);
-      }
-    }
-    this.activeCrackers = remaining;
+    this.goodbye.update();
 
     // Launching mortar / rocket shells (Stages 3–6: boost accel + continuous comet/smoke trail)
     let i = 0;
@@ -2140,13 +1846,6 @@ export class FXEngine {
       }
     }
 
-    // 3. Placed physical paputok
-    for (const c of this.activeCrackers) {
-      const pos = this.gyro.project(c.anchor, this.width, this.height, this.mode === 'pacman');
-      const wobbleX = c.phase === 'rocket' ? Math.sin(c.elapsed * 0.03) * 12 + c.rocketTilt * (-c.rocketOffsetY) : 0;
-      this._drawPhysicalCracker(ctx, c, pos.x + wobbleX, pos.y + (c.rocketOffsetY || 0), pos.scale);
-    }
-
     // 4. Additive pyrotechnic light layer
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -2292,8 +1991,8 @@ export class FXEngine {
         ctx.stroke();
       }
 
-      const sprite = this.glowAtlas.get(t < 0.28 ? '#fffdf5' : s.color);
-      const glowR = s.size * (s.kind === 1 ? 1.85 : 1.95);
+      const sprite = this.glowAtlas.get(t < (s.letterSpark ? .04 : .28) ? '#fffdf5' : s.color);
+      const glowR = s.size * (s.letterSpark ? 2.6 : s.kind === 1 ? 1.85 : 1.95);
       ctx.globalAlpha = alpha;
       ctx.drawImage(sprite, s.x - glowR, s.y - glowR, glowR * 2, glowR * 2);
     }
@@ -2408,75 +2107,8 @@ export class FXEngine {
     }
 
     ctx.restore();
+    this.goodbye.draw();
     this.perfLastFrameMs = (this._updateMs || 0) + (performance.now() - t0);
-  }
-
-  _drawPhysicalCracker(ctx, c, x, y, scale) {
-    ctx.save();
-    ctx.translate(x + c.wobble, y);
-    ctx.scale(scale, scale);
-
-    const fuseFrac = c.phase === 'fuse' ? Math.max(0, 1 - c.elapsed / c.fuseMs) : 0;
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
-    ctx.beginPath(); ctx.ellipse(0, 22, 24, 6.5, 0, 0, Math.PI * 2); ctx.fill();
-
-    if (c.phase === 'fuse') {
-      const ember = this.haloAtlas.get('#ffae00');
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = 0.3 + 0.14 * Math.sin(this.timeSec * 40);
-      ctx.drawImage(ember, -34, -14, 68, 52);
-      ctx.restore();
-    }
-
-    const t = c.def.type;
-    if (t === 'manoy') {
-      ctx.fillStyle = '#141923'; ctx.strokeStyle = c.def.accent; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(24, 18); ctx.lineTo(-24, 18); ctx.closePath();
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#22d3ee'; ctx.font = '800 8px monospace'; ctx.textAlign = 'center';
-      ctx.fillText('JS', 0, 10);
-    } else if (t === 'kwitis') {
-      ctx.strokeStyle = '#c89b66'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(0, 4); ctx.lineTo(0, 32); ctx.stroke();
-      ctx.fillStyle = c.def.color;
-      ctx.beginPath(); ctx.roundRect(-8, -14, 16, 26, 3); ctx.fill();
-      ctx.fillStyle = '#f5f5f7';
-      ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(10, -13); ctx.lineTo(-10, -13); ctx.closePath(); ctx.fill();
-    } else if (t === 'dynasty') {
-      for (let k = -2; k <= 2; k++) {
-        ctx.save(); ctx.translate(k * 9, Math.abs(k) * 2 - 2); ctx.rotate(k % 2 === 0 ? -0.35 : 0.35);
-        ctx.fillStyle = '#c92a2a'; ctx.fillRect(-4, -11, 8, 22);
-        ctx.fillStyle = '#ffd43b'; ctx.fillRect(-4, -2, 8, 4);
-        ctx.restore();
-      }
-    } else if (t === 'pork' || t === 'flood') {
-      ctx.fillStyle = c.def.color; ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.moveTo(-11, -18); ctx.lineTo(11, -18); ctx.lineTo(15, 20); ctx.lineTo(-15, 20); ctx.closePath();
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = c.def.accent; ctx.fillRect(-12.5, -4, 25, 5);
-    } else {
-      ctx.fillStyle = c.def.color; ctx.strokeStyle = c.def.accent; ctx.lineWidth = 1.8;
-      ctx.beginPath(); ctx.roundRect(-14, -20, 28, 40, 5); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(-14, -6, 28, 8);
-    }
-
-    if (c.phase === 'fuse') {
-      const tipX = 12 + 12 * fuseFrac;
-      const tipY = -20 - 10 * fuseFrac;
-      ctx.strokeStyle = '#d4a373'; ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.moveTo(4, -19); ctx.quadraticCurveTo(10, -28, tipX, tipY); ctx.stroke();
-      const hot = this.glowAtlas.get('#fffdf5');
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      ctx.drawImage(hot, tipX - 9, tipY - 9, 18, 18); ctx.restore();
-      if (c.def.hypeText) {
-        ctx.font = '700 11px system-ui, sans-serif'; ctx.textAlign = 'center';
-        ctx.fillStyle = '#ffe26a'; ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 3.2;
-        ctx.strokeText(c.def.hypeText, 0, -40); ctx.fillText(c.def.hypeText, 0, -40);
-      }
-    }
-
-    ctx.restore();
   }
 
   _wrapText(ctx, text, x, y, maxWidth, lineHeight) {

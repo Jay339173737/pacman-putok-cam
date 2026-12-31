@@ -18,15 +18,23 @@ Try `WWW WWW WWW` to see three rows of firework letters on a portrait phone. The
 - **Android-style Live Camera:** Opens rear/front camera (`getUserMedia`), supports instant flip & selfie mirroring, tap-to-place focus reticle, shutter flash, and one-tap **PNG snapshot capture**.
 - **Automatic Night Street Fallback:** If no webcam is available or camera access is denied, renders a stylized Philippine New Year barangay night scene automatically.
 - **Gyroscope 3D World-Anchoring (`🧭 AR`):** Uses `DeviceOrientationEvent` so placed paputok, smoke, and meme cards stay anchored in space as you tilt/pan your phone.
-- **6 Political & Dev-Meme Virtual Paputok:**
-  1. `BUWAYA BUSTER 5000` — *Confidential Fund Whistle Bomb*
-  2. `PORK BARREL PLAP-LA` — *Budget Insertion Roman Candle*
-  3. `JUDAS BELT: DYNASTY` — *Sinturon ng Political Dynasty*
-  4. `SUPER LOLO: FLOOD CONTROL` — *Ghost Project Fountain*
-  5. `KWITIS NG BAYAN` — *Lipad Presyo Rocket*
-  6. `SUPER MANOY.JS` — *Giveaway Dev Special*
 - **3 Camera Modes:** `PAPUTOK` • `BUWAYA AR` (blast peeking crocs!) • `PACMAN CAM` (front-cam *"HAPPY NEW YEAR EVERYONE!"* fireworks mode).
-- **Talking Meme Pop-Ups + Custom Meme Studio (`🎭`):** Every paputok pops with a comic meme sticker + punchline caption + voice/audio line. Upload custom images/MP3s live or drop them into `assets/memes/`.
+- **Meme Studio** supports images and audio for the three meme shows and text edits for the six Goodbye displays.
+
+## Goodbye fireworks
+
+Select a card in PAPUTOK or BUWAYA, then tap the sky, the selected card or the shutter. Each rocket spells a message in sparks before the letters burst into the finale. Keep firing to replace the message. In BUWAYA, only the aimed blast scores. Crocodiles fly away without quips or cash sounds.
+
+| Key | Message | Finale |
+| --- | --- | --- |
+| 3 | GOODBYE CORRUPTION | Emerald and gold chrysanthemum |
+| 4 | GOODBYE GHOST PROJECTS | Silver willow |
+| 5 | GOODBYE UTANG | Champagne waterfall |
+| 6 | GOODBYE STRESS | Blue and violet peony |
+| 7 | GOODBYE TOXIC PEOPLE | Crimson crackling palm |
+| 8 | GOODBYE INFLATION | Multicolor rising comets |
+
+In Meme Studio, edit the whole message (up to 100 characters), then select Preview. The new wording stays until you use Reset or reload. The original card name and finale stay the same.
 
 ## Deploy to GitHub Pages (3 Steps)
 1. Push this folder (`e:\Personal\CODE\online-paputok`) to a public GitHub repository (e.g. `online-paputok`).
@@ -38,6 +46,6 @@ Try `WWW WWW WWW` to see three rows of firework letters on a portrait phone. The
 - `F` — Flip front / back camera
 - `M` — Mute / unmute audio
 - `1–2` — Daplin Kol Truck and Bossing Unli Rice
-- `3–8` — The six political and developer effects listed above
+- `3–8` — The six Goodbye fireworks listed above
 - `9` — Open the NUKE message editor
 - `R` — Start or stop recording

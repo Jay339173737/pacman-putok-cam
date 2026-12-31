@@ -118,6 +118,26 @@ export const DAPLIN_TIMELINE = {
   ],
 };
 
+// Shared by the picker, spark renderer and the text-only part of Meme Studio.
+function goodbye(id, name, subtitle, finale, opening, colors) {
+  return { id, name, subtitle, type: 'goodbye', finale, opening, colors, color: colors[0] };
+}
+
+export const GOODBYES = [
+  goodbye('corruption', 'GOODBYE CORRUPTION', 'Emerald chrysanthemum', 'chrysanthemum', 'chrysanthemum',
+    ['#36edab', '#ffcb54', '#adffda']),
+  goodbye('ghost-projects', 'GOODBYE GHOST PROJECTS', 'Silver willow', 'willow', 'willow',
+    ['#b4d0ff', '#edf6ff', '#ffffff']),
+  goodbye('utang', 'GOODBYE UTANG', 'Champagne waterfall', 'waterfall', 'palm',
+    ['#ffab36', '#ffe094', '#fff9df']),
+  goodbye('stress', 'GOODBYE STRESS', 'Blue and violet peony', 'peony', 'peony_ring',
+    ['#659cff', '#bb77ff', '#8eedff']),
+  goodbye('toxic-people', 'GOODBYE TOXIC PEOPLE', 'Crimson crackling palm', 'palm', 'palm',
+    ['#ff3453', '#ff7c65', '#fff0bd']),
+  goodbye('inflation', 'GOODBYE INFLATION', 'Rising comets', 'comets', 'dahlia',
+    ['#10cfd4', '#ff5797', '#ffdc42', '#87ee67', '#ad83ff']),
+];
+
 // Picker order also determines shortcuts 1–9.
 export const PAPUTOK_LIST = [
   {
@@ -142,83 +162,7 @@ export const PAPUTOK_LIST = [
     timeline: MEME1_TIMELINE,
     voiceLine: 'Hoy! Merry Christmas Bossing! Libreng unli rice!',
   },
-  {
-    id: 'buwaya',
-    name: 'BUWAYA BUSTER 5000',
-    subtitle: 'Crossette Bomb',
-    color: '#16a34a',
-    accent: '#f5c542',
-    fuseMs: 920,
-    type: 'buwaya',
-    stampText: 'CONFIDENTIAL',
-    hypeText: '₱125M IN 11 DAYS',
-    blastText: 'CONFIDENTIAL \'YAN!',
-    voiceLine: '125 million pesos in 11 days! Confidential yan!',
-    colors: ['#ffd43b', '#34d399', '#fff6e5', '#60a5fa'],
-  },
-  {
-    id: 'pork',
-    name: 'PORK BARREL PLAP-LA',
-    subtitle: 'Roman Candle',
-    color: '#db2777',
-    accent: '#f5c542',
-    fuseMs: 620,
-    type: 'pork',
-    bursts: ['+₱1B INSERTION', '+₱5B', 'ROAD REBLOCKING', 'AYUDA?', 'APPROVED'],
-    voiceLine: 'May insertion na naman! Approved!',
-    colors: ['#f472b6', '#ffd43b', '#fff6e5'],
-  },
-  {
-    id: 'dynasty',
-    name: 'JUDAS BELT: DYNASTY',
-    subtitle: 'Crackle Chain',
-    color: '#dc2626',
-    accent: '#f59e0b',
-    fuseMs: 520,
-    type: 'dynasty',
-    chainLabels: ['SR.', 'JR.', 'III', 'TITA', 'PINSAN', 'BAYAW'],
-    voiceLine: 'Buong pamilya tatakbo sa 2027!',
-    colors: ['#ff3b30', '#ff9d1a', '#ffd43b', '#fff6e5'],
-  },
-  {
-    id: 'flood',
-    name: 'SUPER LOLO: FLOOD',
-    subtitle: 'Dud → Salute Crown',
-    color: '#0284c7',
-    accent: '#f5c542',
-    fuseMs: 820,
-    type: 'flood',
-    hypeText: '₱500B FLOOD CONTROL',
-    dudText: 'GHOST PROJECT DETECTED',
-    blastText: 'ETO TOTOONG PUTOK',
-    voiceLine: 'Ghost project pala! Pero eto totoong putok!',
-    colors: ['#38bdf8', '#ffd43b', '#fff6e5', '#0ea5e9'],
-  },
-  {
-    id: 'kwitis',
-    name: 'KWITIS NG BAYAN',
-    subtitle: 'Bottle Rocket',
-    color: '#9333ea',
-    accent: '#fb7185',
-    fuseMs: 400,
-    type: 'kwitis',
-    launchText: 'BIGAS ₱20? SIBUYAS ₱700',
-    voiceLine: 'Lipad presyo! Happy New Year!',
-    colors: ['#e879f9', '#fb7185', '#ffd43b', '#fff6e5'],
-  },
-  {
-    id: 'manoy',
-    name: 'SUPER MANOY.JS',
-    subtitle: 'Triangulo Special',
-    color: '#0891b2',
-    accent: '#a855f7',
-    fuseMs: 780,
-    type: 'manoy',
-    hypeText: 'rm -rf 2026',
-    blastText: '404: FINGERS FOUND',
-    voiceLine: 'Deploy na sa prod! Kumpleto pa ang sampung daliri!',
-    colors: ['#22d3ee', '#c084fc', '#34d399', '#ffd43b', '#ff4d4d'],
-  },
+  ...GOODBYES,
   {
     id: 'nuke',
     name: 'NUKE',

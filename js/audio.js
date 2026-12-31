@@ -1,4 +1,4 @@
-// AudioEngine: Procedural Web Audio SFX + Synchronized Meme MP3 Player + Speech Fallback
+// AudioEngine: Procedural Web Audio SFX + Synchronized Meme MP3 Player
 // Routes ALL audio (SFX + meme MP3s) through a shared masterGain -> speakers + MediaStreamDestination
 // so recorded videos capture Manny's voice AND firework booms cleanly!
 
@@ -9,7 +9,6 @@ export class AudioEngine {
     this.recordDest = null;
     this.noiseBuffer = null;
     this.muted = false;
-    this.voiceEnabled = true;
     this.activeMemeAudio = null;
     this.activeMemeSlot = null;
     this.preloaded = new Map();
@@ -92,13 +91,7 @@ export class AudioEngine {
     }
     if (muted) {
       this.stopMemeAudio();
-      this.stopSpeech();
     }
-  }
-
-  setVoiceEnabled(enabled) {
-    this.voiceEnabled = enabled;
-    if (!enabled) this.stopSpeech();
   }
 
   stopMemeAudio() {
@@ -114,19 +107,8 @@ export class AudioEngine {
     }
   }
 
-  stopSpeech() {
-    if ('speechSynthesis' in window) {
-      try {
-        window.speechSynthesis.cancel();
-      } catch {
-        // ignore
-      }
-    }
-  }
-
   playMemeAudio(slotId, memeManager) {
     this.stopMemeAudio();
-    this.stopSpeech();
     if (this.muted) return null;
 
     const slot = memeManager?.getSlot(slotId);
@@ -150,24 +132,6 @@ export class AudioEngine {
     });
 
     return audio;
-  }
-
-  speakMemeLine(text, slotId, memeManager) {
-    if (this.muted || !this.voiceEnabled) return;
-    const slot = memeManager?.getSlot(slotId);
-    if (slot?.audioUrl) return;
-    if (!('speechSynthesis' in window)) return;
-
-    this.stopSpeech();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.rate = 1.08;
-    utter.pitch = 1.05;
-    utter.volume = 0.92;
-    try {
-      window.speechSynthesis.speak(utter);
-    } catch {
-      // ignore
-    }
   }
 
   // ---- Procedural Web Audio SFX (routed through masterGain + recordDest) ----
@@ -365,72 +329,6 @@ export class AudioEngine {
       src.start(t);
       src.stop(t + 0.08);
     }
-  }
-
-  playDudPuff() {
-    if (this.muted) return;
-    const ctx = this.unlock();
-    if (!ctx || !this.noiseBuffer) return;
-    const now = ctx.currentTime;
-    const src = ctx.createBufferSource();
-    src.buffer = this.noiseBuffer;
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(480, now);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.16, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-    src.connect(lp);
-    lp.connect(g);
-    g.connect(this._out());
-    src.start(now);
-    src.stop(now + 0.18);
-  }
-
-  playQuack() {
-    if (this.muted) return;
-    const ctx = this.unlock();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(520, now);
-    osc.frequency.exponentialRampToValueAtTime(290, now + 0.13);
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = 950;
-    bp.Q.value = 2.5;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.001, now);
-    g.gain.linearRampToValueAtTime(0.16, now + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-    osc.connect(bp);
-    bp.connect(g);
-    g.connect(this._out());
-    osc.start(now);
-    osc.stop(now + 0.18);
-  }
-
-  playChaChing() {
-    if (this.muted) return;
-    const ctx = this.unlock();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const notes = [1318.5, 1760];
-    notes.forEach((freq, i) => {
-      const t = now + i * 0.075;
-      const osc = ctx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, t);
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.001, t);
-      g.gain.linearRampToValueAtTime(0.13, t + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
-      osc.connect(g);
-      g.connect(this._out());
-      osc.start(t);
-      osc.stop(t + 0.35);
-    });
   }
 
   playMicroCrackle() {

@@ -1,3 +1,5 @@
+import { GOODBYES } from './paputok.js?v=14';
+
 // MemeManager + Procedural Cartoon/Vector Meme Renderers
 // Loads assets/memes/manifest.json cleanly (zero 404s) + supports live in-app overrides.
 
@@ -5,12 +7,9 @@ export const MEME_SLOTS = [
   { id: 'pacman', label: 'PACMAN CAM', emoji: '🥊', defaultText: 'HAPPY NEW YEAR EVERYONE!' },
   { id: 'daplin', label: 'DAPLIN KOL TRUCK', emoji: '🚚', defaultText: 'daplin kol💔🥀' },
   { id: 'meme1', label: 'BOSSING UNLI RICE', emoji: '🍚', defaultText: 'HOY! MERRY CHRISTMAS BOSSING!' },
-  { id: 'buwaya', label: 'BUWAYA BUSTER 5000', emoji: '🐊', defaultText: '₱125M IN 11 DAYS! CONFIDENTIAL \'YAN!' },
-  { id: 'pork', label: 'PORK BARREL PLAP-LA', emoji: '🐷', defaultText: 'MAY INSERTION NA NAMAN! APPROVED!' },
-  { id: 'dynasty', label: 'JUDAS BELT: DYNASTY', emoji: '👑', defaultText: 'BUONG PAMILYA TATAKBO SA 2027!' },
-  { id: 'flood', label: 'SUPER LOLO: FLOOD CONTROL', emoji: '🦆', defaultText: 'GHOST PROJECT PALA! PERO ETO TOTOONG PUTOK!' },
-  { id: 'kwitis', label: 'KWITIS NG BAYAN', emoji: '🧅', defaultText: 'LIPAD PRESYO! HAPPY NEW YEAR!' },
-  { id: 'manoy', label: 'SUPER MANOY.JS', emoji: '💻', defaultText: 'DEPLOY NA SA PROD! 10/10 DALIRI SAFE!' },
+  ...GOODBYES.map(({ id, name, color }, i) => ({
+    id, label: name, defaultText: name, color, key: i+3, textOnly: true,
+  })),
 ];
 
 export class MemeManager {
@@ -42,14 +41,14 @@ export class MemeManager {
 
   async loadManifest() {
     try {
-      const res = await fetch('assets/memes/manifest.json?v=12', { cache: 'no-cache' });
+      const res = await fetch('assets/memes/manifest.json?v=14', { cache: 'no-cache' });
       if (!res.ok) return;
       const manifest = await res.json();
       if (!manifest || typeof manifest !== 'object') return;
 
       for (const [slotId, entry] of Object.entries(manifest)) {
         const slot = this.slots.get(slotId);
-        if (!slot || !entry || typeof entry !== 'object') continue;
+        if (!slot || slot.textOnly || !entry || typeof entry !== 'object') continue;
         if (entry.image) {
           const url = `assets/memes/${entry.image}`;
           slot.imageUrl = url;
@@ -100,6 +99,12 @@ export class MemeManager {
   setRuntimeOverride(slotId, { imageFile, audioFile, text }) {
     const slot = this.slots.get(slotId);
     if (!slot) return;
+    if (slot.textOnly) {
+      if (typeof text !== 'string') return;
+      slot.text = text.trim() || slot.defaultText;
+      slot.source = slot.text === slot.defaultText ? 'default' : 'custom';
+      return;
+    }
     if (imageFile) {
       if (slot._customImageUrl) URL.revokeObjectURL(slot._customImageUrl);
       const url = URL.createObjectURL(imageFile);
@@ -127,6 +132,10 @@ export class MemeManager {
   resetSlot(slotId) {
     const slot = this.slots.get(slotId);
     if (!slot) return;
+    if (slot.textOnly) {
+      this.setRuntimeOverride(slotId, {text: slot.defaultText});
+      return;
+    }
     if (slot._customImageUrl) {
       URL.revokeObjectURL(slot._customImageUrl);
       slot._customImageUrl = null;

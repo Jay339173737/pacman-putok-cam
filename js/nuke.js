@@ -1,5 +1,5 @@
-import { SparkTitle } from './nuke-title.js?v=12';
-import { NukeBlast } from './nuke-fx.js?v=12';
+import { SparkTitle } from './nuke-title.js?v=14';
+import { NukeBlast } from './nuke-fx.js?v=14';
 
 // A single 17-second timeline. Drawing on the FX canvas includes the reveal in captures.
 const TAU = Math.PI * 2;
@@ -120,7 +120,7 @@ export class NukeShow {
     if (t >= 10.35 && (this.text?.w !== w || this.text.h !== h)) {
       this.text = new SparkTitle(fx, this.message);
     }
-    if (t >= 11) this.text.draw(ctx, t, fade, this.reduced, this.particles);
+    if (t >= 11) this.text.draw(ctx, t - 11, fade, this.reduced, this.particles);
     ctx.restore();
     return t;
   }
