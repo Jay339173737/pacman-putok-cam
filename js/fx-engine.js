@@ -8,7 +8,7 @@
 // - Exact audio.currentTime * 1000 synchronization for PACMAN CAM / DAPLIN / BOSSING UNLI RICE
 // - Zero per-frame gradient allocations & fixed-capacity swap-remove pools for smooth Android performance
 
-import { drawBuwaya, drawPesoBill, drawStampBadge, drawRubberDuck, drawRiceBowl, drawBlockingTruck, drawSnapchatCaptionBar } from './memes.js?v=11';
+import { drawBuwaya, drawPesoBill, drawStampBadge, drawRubberDuck, drawRiceBowl, drawBlockingTruck, drawSnapchatCaptionBar } from './memes.js?v=12';
 
 const TRAIL_LEN = 12;
 

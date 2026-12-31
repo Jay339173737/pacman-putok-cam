@@ -16,12 +16,13 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   };
 }
 
-import { CameraEngine } from './camera.js?v=11';
-import { GyroTracker } from './gyro.js?v=11';
-import { MemeManager } from './memes.js?v=11';
-import { AudioEngine } from './audio.js?v=11';
-import { PAPUTOK_LIST, PACMAN_TIMELINE, getPaputokById } from './paputok.js?v=11';
-import { FXEngine } from './fx-engine.js?v=11';
+import { CameraEngine } from './camera.js?v=12';
+import { GyroTracker } from './gyro.js?v=12';
+import { MemeManager } from './memes.js?v=12';
+import { AudioEngine } from './audio.js?v=12';
+import { PAPUTOK_LIST, PACMAN_TIMELINE, getPaputokById } from './paputok.js?v=12';
+import { FXEngine } from './fx-engine.js?v=12';
+import { NukeShow } from './nuke.js?v=12';
 
 const shell = document.getElementById('camera-shell');
 const videoEl = document.getElementById('camera-feed');
@@ -107,6 +108,12 @@ const fx = new FXEngine(fxCanvas, gyro, audio, memes, {
 
 let currentMode = 'pacman';
 let selectedPaputokId = PAPUTOK_LIST[0].id;
+const nukeDialog = document.getElementById('nuke-dialog');
+const nukeInput = document.getElementById('nuke-message');
+const nukeLaunch = document.getElementById('nuke-launch');
+const nukeAnnouncement = document.getElementById('nuke-announcement');
+let nukeMessage = '';
+let nukeShow = null;
 let hasShotOnce = false;
 let toastTimer = null;
 let rafId = null;
@@ -242,6 +249,54 @@ function syncPacmanOverlayAssets() {
   }
 }
 
+function updateNukeForm() {
+  nukeLaunch.disabled = !nukeInput.value.trim();
+  document.getElementById('nuke-count').textContent = `${nukeInput.value.length} / ${nukeInput.maxLength}`;
+}
+
+function editNuke() {
+  if (nukeShow || nukeDialog.open) return;
+  selectedPaputokId = 'nuke';
+  renderPaputokPicker();
+  const card = paputokStrip.querySelector('.is-selected');
+  card.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  card.focus({ preventScroll: true });
+  nukeInput.value = nukeMessage;
+  updateNukeForm();
+  nukeDialog.showModal();
+  nukeInput.focus();
+}
+
+function stopNuke() {
+  if (!nukeShow) return;
+  nukeShow.stop();
+  nukeShow = null;
+  nukeAnnouncement.textContent = '';
+  shell.classList.remove('nuke-playing');
+}
+
+function playNuke() {
+  if (nukeShow) return;
+  if (!nukeMessage) return editNuke();
+  hideTapHint();
+  dismissCameraCta();
+  audio.stopMemeAudio();
+  audio.stopSpeech();
+  fx.stopSyncedShow();
+  nukeShow = new NukeShow(nukeMessage, audio);
+  shell.classList.add('nuke-playing');
+}
+
+nukeInput.addEventListener('input', updateNukeForm);
+document.getElementById('nuke-cancel').addEventListener('click', () => nukeDialog.close());
+document.getElementById('nuke-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (!nukeInput.value.trim() || nukeShow) return;
+  nukeMessage = nukeInput.value.trim();
+  nukeDialog.close();
+  playNuke();
+});
+
 function renderPaputokPicker() {
   paputokStrip.innerHTML = '';
   for (const p of PAPUTOK_LIST) {
@@ -261,7 +316,14 @@ function renderPaputokPicker() {
       </span>
       <span class="paputok-action" aria-hidden="true">${isSelected ? 'FIRE' : 'TAP'}</span>
     `;
+    if (p.id === 'nuke') {
+      btn.title = 'Edit NUKE message';
+      btn.setAttribute('aria-haspopup', 'dialog');
+      btn.querySelector('.paputok-action').textContent = isSelected ? 'EDIT' : 'TAP';
+    }
     btn.addEventListener('click', () => {
+      if (nukeShow) return;
+      if (p.id === 'nuke') return editNuke();
       audio.unlock();
       hideTapHint();
       haptic(10);
@@ -360,6 +422,7 @@ function renderMemeModal() {
 }
 
 function openMemeModal() {
+  stopNuke();
   renderMemeModal();
   memeModal.hidden = false;
   btnMemeClose.focus();
@@ -408,6 +471,7 @@ function formatRecTime(ms) {
 
 function openVideoModal() {
   if (!lastVideo) return;
+  stopNuke();
   audio.stopMemeAudio();
   audio.stopSpeech();
   videoPlayer.src = lastVideo.url;
@@ -489,6 +553,7 @@ async function toggleRecording() {
 
 async function setMode(nextMode) {
   if (currentMode === nextMode) return;
+  stopNuke();
   haptic(10);
   audio.stopMemeAudio();
   audio.stopSpeech();
@@ -534,6 +599,7 @@ async function setMode(nextMode) {
 }
 
 function handleShutter() {
+  if (nukeShow || nukeDialog.open) return;
   audio.unlock();
   hideTapHint();
   haptic(12);
@@ -542,6 +608,7 @@ function handleShutter() {
     return;
   }
   const def = getPaputokById(selectedPaputokId);
+  if (def.id === 'nuke') return playNuke();
   const isLandscape = window.innerWidth > window.innerHeight;
   const nx = (isLandscape ? 0.44 : 0.5) + (Math.random() - 0.5) * 0.22;
   const ny = (isLandscape ? 0.62 : 0.56) + (Math.random() - 0.5) * 0.12;
@@ -587,7 +654,8 @@ const finishPointer = (e) => {
   if (!dragState.active) return;
   const wasDrag = dragState.moved;
   dragState.active = false;
-  if (wasDrag) return;
+  if (wasDrag || nukeShow) return;
+  if (currentMode !== 'pacman' && selectedPaputokId === 'nuke') return playNuke();
 
   hideTapHint();
   const rect = fxCanvas.getBoundingClientRect();
@@ -661,7 +729,7 @@ btnFlip.addEventListener('click', async () => {
 });
 
 btnSnapshot.addEventListener('click', () => {
-  audio.playShutterClick();
+  if (!nukeShow) audio.playShutterClick();
   haptic(14);
   shutterFlash.classList.remove('is-flashing');
   void shutterFlash.offsetWidth;
@@ -778,11 +846,12 @@ btnMemeClose.addEventListener('click', closeMemeModal);
 memeModalBackdrop.addEventListener('click', closeMemeModal);
 
 window.addEventListener('keydown', (e) => {
+  if (nukeDialog.open) return;
   if (e.key === 'Escape') {
     if (!videoModal.hidden) { closeVideoModal(); return; }
     if (!memeModal.hidden) { closeMemeModal(); return; }
   }
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (!videoModal.hidden || !memeModal.hidden || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
   if (e.code === 'Space') {
     e.preventDefault();
     handleShutter();
@@ -811,9 +880,14 @@ window.addEventListener('keydown', (e) => {
   } else if (e.key.toLowerCase() === 'm') {
     btnAudio.click();
   } else if (e.key >= '1' && e.key <= String(PAPUTOK_LIST.length)) {
+    if (nukeShow || e.repeat) return;
     const idx = Number(e.key) - 1;
     selectedPaputokId = PAPUTOK_LIST[idx].id;
     if (currentMode === 'pacman') setMode('paputok');
+    if (selectedPaputokId === 'nuke') {
+      e.preventDefault();
+      return editNuke();
+    }
     renderPaputokPicker();
     showToast(PAPUTOK_LIST[idx].name, 1400);
   }
@@ -858,6 +932,11 @@ function loop(ts) {
     camera.drawNightFallback(dt, fx.getAmbientLight(), viewAngles);
     fx.update(dt);
     fx.render();
+    if (nukeShow) {
+      const seconds = nukeShow.draw(fx, camera);
+      if (seconds >= 11 && !nukeAnnouncement.textContent) nukeAnnouncement.textContent = nukeMessage;
+      if (seconds >= 17) stopNuke();
+    }
     if (currentMode !== 'pacman') updateSkyPromptUI();
   } catch (err) {
     console.warn('Frame render recovered:', err);

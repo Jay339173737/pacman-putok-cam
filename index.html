@@ -11,7 +11,7 @@
   <meta property="og:title" content="PACMAN PUTOK CAM 2027 — Happy New Year Everyone!" />
   <meta property="og:description" content="Open your front cam, hit the shutter, and fire Manny's iconic Happy New Year fireworks — zero missing fingers." />
   <meta property="og:type" content="website" />
-  <link rel="stylesheet" href="styles.css?v=11" />
+  <link rel="stylesheet" href="styles.css?v=12" />
 </head>
 <body>
   <main class="camera-shell" id="camera-shell" data-mode="pacman">
@@ -285,6 +285,27 @@
     <div class="creator-credit" id="creator-credit">Made by Jayrold Barreto</div>
 
     <!-- Custom Memes Drop-In Modal -->
+    <dialog id="nuke-dialog" aria-labelledby="nuke-title">
+      <form id="nuke-form">
+        <header>
+          <h2 id="nuke-title"><span aria-hidden="true">☢</span> NUKE</h2>
+          <span>17 SEC</span>
+        </header>
+        <label for="nuke-message">Your message</label>
+        <textarea id="nuke-message" rows="2" maxlength="100" required autofocus
+          aria-describedby="nuke-hint" placeholder="Happy 2027, mga kaibigan!"></textarea>
+        <div id="nuke-hint">
+          <span>Revealed as the smoke clears.</span>
+          <span id="nuke-count" class="tabular">0 / 100</span>
+        </div>
+        <footer>
+          <button id="nuke-cancel" type="button">Cancel</button>
+          <button id="nuke-launch" type="submit" disabled>LAUNCH</button>
+        </footer>
+      </form>
+    </dialog>
+    <span id="nuke-announcement" class="sr-only" role="status"></span>
+
     <div id="meme-modal" class="meme-modal" role="dialog" aria-modal="true" aria-labelledby="meme-modal-title" hidden>
       <div class="meme-modal-backdrop" id="meme-modal-backdrop"></div>
       <div class="meme-modal-sheet">
@@ -335,6 +356,6 @@
     </div>
   </main>
 
-  <script type="module" src="js/app.js?v=11"></script>
+  <script type="module" src="js/app.js?v=12"></script>
 </body>
 </html>

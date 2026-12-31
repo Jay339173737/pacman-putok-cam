@@ -118,7 +118,7 @@ export const DAPLIN_TIMELINE = {
   ],
 };
 
-// All 8 selectable virtual paputok (each with a distinct pyrotechnic personality)
+// Picker order also determines shortcuts 1–9.
 export const PAPUTOK_LIST = [
   {
     id: 'daplin',
@@ -218,6 +218,13 @@ export const PAPUTOK_LIST = [
     blastText: '404: FINGERS FOUND',
     voiceLine: 'Deploy na sa prod! Kumpleto pa ang sampung daliri!',
     colors: ['#22d3ee', '#c084fc', '#34d399', '#ffd43b', '#ff4d4d'],
+  },
+  {
+    id: 'nuke',
+    name: 'NUKE',
+    subtitle: 'Custom message',
+    color: '#ffab45',
+    type: 'nuke',
   },
 ];
 

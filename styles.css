@@ -2075,3 +2075,73 @@ body {
     animation: none;
   }
 }
+
+/* NUKE editor and clear viewfinder during playback */
+#nuke-dialog {
+  width: min(404px, calc(100vw - 28px));
+  max-height: calc(100dvh - 20px);
+  padding: clamp(16px, 3.5vh, 24px);
+  border: 1px solid #ffffff30;
+  border-radius: 22px;
+  color: var(--text);
+  background: radial-gradient(ellipse at top left, #392a20, transparent 62%), #15151a;
+  box-shadow: 0 24px 96px #000a;
+  font: 600 14px var(--font);
+  text-align: left;
+  user-select: text;
+}
+#nuke-dialog::backdrop { background: #040408b8; backdrop-filter: blur(6px); }
+#nuke-dialog header, #nuke-hint, #nuke-dialog footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+#nuke-dialog header { margin-bottom: clamp(10px, 3vh, 20px); }
+#nuke-dialog h2 { margin: 0; font-size: 23px; letter-spacing: .04em; }
+#nuke-dialog h2 span { color: #ffb04c; margin-right: 4px; }
+#nuke-dialog header > span { color: #ffc575; font-size: 11px; letter-spacing: .12em; }
+#nuke-message {
+  display: block;
+  width: 100%;
+  font: 400 16px/1.4 var(--font);
+  margin: 8px 0;
+  border-radius: 12px;
+  border: 1px solid #ffffff38;
+  background: #09090dba;
+  padding: 12px;
+  color: white;
+  resize: none;
+}
+#nuke-dialog :focus-visible { outline: 2px solid #ffb84e; outline-offset: 2px; }
+#nuke-hint { font-weight: 400; font-size: 12px; color: #c7c4c0; }
+#nuke-count { white-space: nowrap; }
+#nuke-dialog footer { margin-top: clamp(12px, 3vh, 24px); }
+#nuke-dialog button {
+  flex: 1;
+  color: white;
+  background: #ffffff12;
+  font: 700 14px var(--font);
+  padding: 13px;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+}
+#nuke-dialog #nuke-launch { flex: 1.55; background: linear-gradient(110deg, #ffcc67, #ff9942); color: #201509; letter-spacing: .06em; }
+#nuke-dialog #nuke-launch:disabled { opacity: .42; cursor: default; }
+.nuke-playing :is(.sky-prompt, .paputok-dock, .buwaya-hud, .camera-cta, .tap-hint, .status-toast, .play-pill-btn) {
+  visibility: hidden;
+}
+.camera-shell.nuke-playing[data-mode] .rec-badge {
+  top: calc(62px + var(--safe-top));
+  left: calc(12px + var(--safe-left));
+  transform: none;
+}
+.camera-shell.nuke-playing[data-mode] .ny-countdown { top: calc(62px + var(--safe-top)); }
+@media (orientation: landscape) {
+  .camera-shell.nuke-playing[data-mode] .rec-badge {
+    top: calc(12px + var(--safe-top));
+    left: calc(76px + var(--safe-left));
+  }
+  .camera-shell.nuke-playing[data-mode] .ny-countdown { top: calc(12px + var(--safe-top)); }
+}
