@@ -1062,6 +1062,10 @@ body {
 
 .paputok-strip {
   display: flex;
+  min-width: 0;
+  touch-action: pan-x pinch-zoom;
+  overscroll-behavior-x: contain;
+  cursor: grab;
   align-items: center;
   gap: 7px;
   overflow-x: auto;
@@ -1089,13 +1093,19 @@ body {
     inset 0 1px 0 rgba(255, 255, 255, 0.12),
     0 4px 12px rgba(0, 0, 0, 0.42);
   color: var(--text);
-  cursor: pointer;
+  cursor: grab;
   text-align: left;
   transition:
     border-color 0.14s ease,
     background 0.14s ease,
     box-shadow 0.14s ease,
     transform 0.12s var(--ease-out);
+}
+
+.paputok-strip.is-dragging,
+.paputok-strip.is-dragging .paputok-card {
+  cursor: grabbing;
+  transform: none;
 }
 
 .paputok-card:hover {

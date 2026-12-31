@@ -297,6 +297,52 @@ document.getElementById('nuke-form').addEventListener('submit', (event) => {
   playNuke();
 });
 
+// Touch and trackpads keep native momentum. Mouse and pen can grab any card.
+let pickerDrag = null;
+let pickerMoved = false;
+paputokStrip.addEventListener('pointerdown', (event) => {
+  if (!event.isPrimary || event.button !== 0) return;
+  pickerMoved = false;
+  if (event.pointerType === 'touch' || paputokStrip.scrollWidth <= paputokStrip.clientWidth) return;
+  const card = event.target.closest('.paputok-card') || paputokStrip;
+  card.setPointerCapture(event.pointerId);
+  pickerDrag = { id: event.pointerId, x: event.clientX, left: paputokStrip.scrollLeft };
+});
+
+paputokStrip.addEventListener('pointermove', (event) => {
+  if (pickerDrag?.id !== event.pointerId) return;
+  const dx = event.clientX - pickerDrag.x;
+  if (!pickerMoved && Math.abs(dx) < 6) return;
+  pickerMoved = true;
+  paputokStrip.classList.add('is-dragging');
+  paputokStrip.scrollLeft = pickerDrag.left - dx;
+});
+
+function endPickerDrag(event) {
+  if (pickerDrag?.id !== event.pointerId) return;
+  pickerDrag = null;
+  paputokStrip.classList.remove('is-dragging');
+}
+paputokStrip.addEventListener('pointerup', endPickerDrag);
+paputokStrip.addEventListener('pointercancel', endPickerDrag);
+paputokStrip.addEventListener('lostpointercapture', endPickerDrag);
+
+// A browser may dispatch a click to the captured card after a drag.
+paputokStrip.addEventListener('click', (event) => {
+  if (pickerMoved && event.detail > 0) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+}, true);
+
+paputokStrip.addEventListener('wheel', (event) => {
+  if (event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+  if (paputokStrip.scrollWidth <= paputokStrip.clientWidth) return;
+  const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? paputokStrip.clientWidth : 1;
+  paputokStrip.scrollLeft += event.deltaY * unit;
+  event.preventDefault();
+}, { passive: false });
+
 function renderPaputokPicker() {
   paputokStrip.innerHTML = '';
   for (const p of PAPUTOK_LIST) {
