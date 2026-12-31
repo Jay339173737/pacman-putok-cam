@@ -84,8 +84,47 @@ export const MEME1_TIMELINE = {
   ],
 };
 
-// All 7 selectable virtual paputok (each with a distinct pyrotechnic personality)
+// Synced directly to assets/memes/daplin.mp3 (16.5s viral FB Reel: angry guy vs truck blocking fireworks!)
+// - 0.0s -> 2.0s: Huge white/gold/green fireworks behind green truck cab ("Ayaw kol! Kol! Daplin kol!")
+// - 0.2s -> 11.2s: Giant cargo truck rolls LEFT->RIGHT blocking the entire view ("DAPLIN YAWA! DAPLIN!!")
+// - 11.2s -> 16.5s: Truck exits -> ALL fireworks already stopped, only sad lingering smoke ("Aw human na...")
+export const DAPLIN_TIMELINE = {
+  slotId: 'daplin',
+  durationMs: 16500,
+  truckStartMs: 200,
+  truckEndMs: 11200,
+  snapchatBar: true,
+  snapchatText: 'daplin kol💔🥀',
+  events: [
+    // Opening giant fireworks right before/as the green cab enters
+    { ms: 120, type: 'burst', x: 0.28, y: 0.22, archetype: 'chrysanthemum', colors: ['#fff6e5', '#ffd43b'], power: 1.55, flash: 0.3 },
+    { ms: 260, type: 'burst', x: 0.72, y: 0.24, archetype: 'chrysanthemum', colors: ['#fff6e5', '#34d399', '#ffd43b'], power: 1.52 },
+    { ms: 900, type: 'fountain', x: 0.35, y: 0.65, color: '#34d399', power: 1.5 },
+    { ms: 1150, type: 'mega', x: 0.50, y: 0.18, archetype: 'willow', colors: ['#fff6e5', '#ffd43b'], power: 1.72, flash: 0.34 },
+    { ms: 1850, type: 'burst', x: 0.78, y: 0.22, archetype: 'peony_ring', colors: ['#ffd43b', '#fff6e5'], power: 1.5 },
+    // Biggest fireworks wastefully erupt BEHIND the giant stacked truck cargo!
+    { ms: 3000, type: 'mega', x: 0.42, y: 0.20, archetype: 'salute', colors: ['#ffd43b', '#fff6e5', '#ff3b30'], power: 1.65, flash: 0.3 },
+    { ms: 4400, type: 'burst', x: 0.62, y: 0.19, archetype: 'willow', colors: ['#ffd43b', '#fff6e5'], power: 1.55 },
+    { ms: 5800, type: 'burst', x: 0.32, y: 0.22, archetype: 'chrysanthemum', colors: ['#34d399', '#fff6e5', '#ffd43b'], power: 1.5 },
+    { ms: 7200, type: 'burst', x: 0.68, y: 0.24, archetype: 'peony_ring', colors: ['#ff3b30', '#ffd43b', '#fff6e5'], power: 1.48 },
+    { ms: 8600, type: 'burst', x: 0.50, y: 0.22, archetype: 'willow', colors: ['#fff6e5', '#ffd43b'], power: 1.38 },
+    // Zero events after 11200ms -> awkward silent lingering smoke when the truck clears!
+  ],
+};
+
+// All 8 selectable virtual paputok (each with a distinct pyrotechnic personality)
 export const PAPUTOK_LIST = [
+  {
+    id: 'daplin',
+    name: 'DAPLIN KOL TRUCK',
+    subtitle: 'Truck Blocks Fireworks',
+    color: '#2e9e4f',
+    accent: '#f59e0b',
+    fuseMs: 120,
+    type: 'synced',
+    timeline: DAPLIN_TIMELINE,
+    voiceLine: 'Daplin kol! Daplin yawa! Aw human na!',
+  },
   {
     id: 'meme1',
     name: 'BOSSING UNLI RICE',

@@ -16,12 +16,12 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   };
 }
 
-import { CameraEngine } from './camera.js?v=5';
-import { GyroTracker } from './gyro.js?v=5';
-import { MemeManager } from './memes.js?v=5';
-import { AudioEngine } from './audio.js?v=5';
-import { PAPUTOK_LIST, PACMAN_TIMELINE, getPaputokById } from './paputok.js?v=5';
-import { FXEngine } from './fx-engine.js?v=5';
+import { CameraEngine } from './camera.js?v=6';
+import { GyroTracker } from './gyro.js?v=6';
+import { MemeManager } from './memes.js?v=6';
+import { AudioEngine } from './audio.js?v=6';
+import { PAPUTOK_LIST, PACMAN_TIMELINE, getPaputokById } from './paputok.js?v=6';
+import { FXEngine } from './fx-engine.js?v=6';
 
 const shell = document.getElementById('camera-shell');
 const videoEl = document.getElementById('camera-feed');
@@ -778,6 +778,7 @@ renderPaputokPicker();
 memes.loadManifest().then(() => {
   syncPacmanOverlayAssets();
   audio.preloadMemeAudio('pacman', memes);
+  audio.preloadMemeAudio('daplin', memes);
   audio.preloadMemeAudio('meme1', memes);
 });
 

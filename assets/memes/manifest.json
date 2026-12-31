@@ -12,5 +12,13 @@
     "text": "HOY! MERRY CHRISTMAS BOSSING! LIBRENG UNLI RICE!",
     "durationMs": 17800,
     "popBeatsMs": [300, 1250, 1750, 2350, 3400, 4100, 4950, 5900, 6950, 8400, 9550, 11700, 13150, 15300, 16450, 16950]
+  },
+  "daplin": {
+    "image": "daplin.jpg",
+    "audio": "daplin.mp3",
+    "text": "daplin kol💔🥀",
+    "durationMs": 16500,
+    "truckStartMs": 200,
+    "truckEndMs": 11200
   }
 }

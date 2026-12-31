@@ -6,7 +6,7 @@
 // - Exact audio.currentTime * 1000 sync for PACMAN CAM & BOSSING UNLI RICE
 // - Orientation-safe coordinate rescaling on resize/rotation
 
-import { drawBuwaya, drawPesoBill, drawStampBadge, drawRubberDuck, drawRiceBowl } from './memes.js?v=5';
+import { drawBuwaya, drawPesoBill, drawStampBadge, drawRubberDuck, drawRiceBowl, drawBlockingTruck, drawSnapchatCaptionBar } from './memes.js?v=6';
 
 const TRAIL_LEN = 7;
 
@@ -217,8 +217,9 @@ export class FXEngine {
     // Ambient light bounced from most powerful active glow
     this.ambient = { x: 0.5, y: 0.3, r: 255, g: 200, b: 100, intensity: 0 };
 
-    // Audio-synced timeline show state (PACMAN CAM / meme1)
+    // Audio-synced timeline show state (PACMAN CAM / meme1 / daplin)
     this.syncedShow = null;
+    this.blockingTruck = null;
     this.timeSec = 0;
   }
 
@@ -305,6 +306,7 @@ export class FXEngine {
 
   stopSyncedShow() {
     this.syncedShow = null;
+    this.blockingTruck = null;
   }
 
   startSyncedShow(timeline, audioEl = null, options = {}) {
@@ -316,7 +318,9 @@ export class FXEngine {
       bypassGyro: options.bypassGyro !== false,
       slotId: timeline.slotId,
       isPacman: timeline.slotId === 'pacman',
+      cutTriggered: false,
     };
+    this.blockingTruck = null;
   }
 
   isSyncedShowPlaying() {
@@ -1022,7 +1026,12 @@ export class FXEngine {
   ignitePaputok(def, normX, normY) {
     if (def.type === 'synced' && def.timeline) {
       const audioEl = this.audio.playMemeAudio(def.id, this.memes);
-      this.startSyncedShow(def.timeline, audioEl, { bypassGyro: this.mode === 'pacman' });
+      this.startSyncedShow(def.timeline, audioEl, { bypassGyro: this.mode === 'pacman' || Boolean(def.timeline.truckStartMs) });
+      if (def.timeline.truckStartMs) {
+        // Immediate opening burst so viewer sees fireworks right before truck blocks them!
+        this.spawnArchetypeBurst(this.width * 0.5, this.height * 0.2, 'chrysanthemum', ['#fff6e5', '#ffd43b', '#34d399'], 1.48);
+        return;
+      }
       if (this.mode !== 'pacman') {
         this.launchSkyRocket(normX, Math.min(normY, 0.44), {
           archetype: 'peony_ring',
@@ -1407,8 +1416,62 @@ export class FXEngine {
       }
     }
 
+    // Update blocking truck + Snapchat caption bar (for Daplin Kol meme!)
+    const tl = show.timeline;
+    if (tl.truckStartMs != null && tl.truckEndMs != null) {
+      const inTruck = elapsedMs >= tl.truckStartMs && elapsedMs <= tl.truckEndMs;
+      const progress = Math.max(0, Math.min(1, (elapsedMs - tl.truckStartMs) / (tl.truckEndMs - tl.truckStartMs)));
+      const customText = this.memes.getSlot(show.slotId)?.text || tl.snapchatText || 'daplin kol💔🥀';
+      this.blockingTruck = {
+        active: inTruck,
+        progress,
+        showBar: Boolean(tl.snapchatBar),
+        text: customText,
+        alpha: elapsedMs > tl.durationMs - 900 ? Math.max(0, (tl.durationMs - elapsedMs) / 900) : 1,
+      };
+      // Comedic payoff: when truck finishes passing, fireworks have ALREADY ENDED!
+      if (!show.cutTriggered && elapsedMs >= tl.truckEndMs) {
+        show.cutTriggered = true;
+        this.shellCount = 0;
+        this.glowCount = 0;
+        // Fade remaining sparks super quickly into sad lingering grey smoke
+        for (let k = 0; k < this.sparkCount; k++) {
+          this.sparks[k].life = Math.max(this.sparks[k].life, this.sparks[k].maxLife * 0.88);
+        }
+        // Soft lingering empty-sky smoke haze
+        for (let s = 0; s < 5; s++) {
+          this._spawnSmoke(
+            this.width * (0.18 + s * 0.16),
+            this.height * (0.62 + (Math.random() - 0.5) * 0.16),
+            (Math.random() - 0.5) * 14,
+            -16 - Math.random() * 12,
+            46 + Math.random() * 24,
+            20,
+            '#cbd5e1',
+            0.22,
+            4.5,
+          );
+        }
+        // One tiny pathetic dying spark
+        const sad = this._allocSpark(false);
+        if (sad) {
+          sad.x = this.width * 0.52;
+          sad.y = this.height * 0.28;
+          sad.vx = -6;
+          sad.vy = 22;
+          sad.maxLife = 1.1;
+          sad.size = 1.4;
+          sad.brightness = 0.55;
+          sad.color = '#ffd43b';
+          sad.r = 255; sad.g = 212; sad.b = 74;
+          sad.gravity = 28; sad.drag = 0.99;
+        }
+      }
+    }
+
     if (elapsedMs >= show.timeline.durationMs + 450) {
       this.syncedShow = null;
+      this.blockingTruck = null;
     }
   }
 
@@ -2116,6 +2179,16 @@ export class FXEngine {
     if (this.flashAlpha > 0.01) {
       ctx.fillStyle = `rgba(255, 245, 224, ${(this.flashAlpha * 0.34).toFixed(3)})`;
       ctx.fillRect(0, 0, this.width, this.height);
+    }
+
+    // 9. Foreground Blocking Truck ("Daplin Kol") — drawn OVER fireworks so it truly blocks the view!
+    if (this.blockingTruck) {
+      if (this.blockingTruck.active) {
+        drawBlockingTruck(ctx, this.width, this.height, this.blockingTruck.progress, this.timeSec);
+      }
+      if (this.blockingTruck.showBar) {
+        drawSnapchatCaptionBar(ctx, this.width, this.height, this.blockingTruck.text, this.blockingTruck.alpha);
+      }
     }
 
     ctx.restore();
